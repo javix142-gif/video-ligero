@@ -1,0 +1,66 @@
+# Validación de Video Ligero 0.1.0
+
+Fecha: 15-12-2026. Se distinguen las pruebas realizadas en Linux de las realizadas en Windows.
+
+## Windows x64 — GitHub Actions
+
+**Resultado general: PASS.** Ejecución: [49575629101](https://github.com/javix142-gif/video-ligero/actions/runs/49575629101).
+
+| Criterio | Resultado |
+|---|---|
+| Entorno | GitHub-hosted `windows-2025`, Rust/Cargo 1.100.1, host `x86_64-pc-windows-msvc` |
+| Recuperación del código fuente | PASS; SHA-256 verificado antes de extraer |
+| FFmpeg 9.1 Essentials | PASS; SHA-256 del ZIP de distribución comprobado |
+| Codificadores libx264 y AAC | PASS |
+| Pruebas Rust | PASS: 8 aprobadas; 1 omitida deliberadamente |
+| Compresión de video de prueba | PASS: reducción observada 29.44%, 52.49% y 75.38% |
+| División de video de prueba | PASS: 2, 3, 4 y 5 partes |
+| Compilación Release | PASS |
+| Arranque de interfaz Win32 | PASS; prueba automatizada `--smoke-test` |
+| Empaquetado portable | PASS; 8 archivos |
+| Verificación de archivos del paquete | PASS; todos los SHA-256 internos coinciden |
+
+La prueba omitida fue `sparse_large_file_and_percent_destination`, que crea un archivo lógico disperso de 10 GB; se excluyó del runner Windows por el espacio de disco. La prueba de arranque abre la interfaz y verifica que termina correctamente; no equivale a una sesión manual completa de interacción con todos los controles.
+
+### Distribución Windows
+
+- Artefacto: `Video_Ligero_0.1.0_Windows_x64.zip`
+- Tamaño: 82,787,882 bytes (aprox. 79 MiB)
+- SHA-256: `9363d5f1e49978dea66171cc4519ddc20e8c5f871454ffe1074a39b75a597250`
+- Ejecutable: `VideoLigero.exe`, PE32+ GUI, x86-64, 647,168 bytes
+- FFmpeg y FFprobe: 9.1 Essentials, distribución Gyan.dev; ambos incluidos
+- Artefacto de Actions: ID `16896404760`; retención hasta el 22-12-2026
+
+## Linux x86_64 — pruebas anteriores
+
+| Criterio | Resultado |
+|---|---|
+| Compilación Release Linux | PASS, binario ELF x86_64 |
+| Pruebas automatizadas | PASS: 9 (3 aritmética, 1 estado de UI, 5 integración multimedia) |
+| Compresión real 30%, 52%, 75% | PASS: 29.88%, 53.03%, 75.80% |
+| Generación y decodificación MP4 en 2–5 segmentos | PASS |
+| Probe y división MOV, MKV, AVI | PASS con fixtures remuxeados |
+| Video sin audio | PASS |
+| Datos inválidos, cancelación, pocos keyframes, no sobrescritura y limpieza | PASS |
+| Archivo lógico 10 GB | PASS en probe y división de un MP4 pequeño con átomo `free`; no representa codificación de 10 GB reales |
+| Arranque GUI GTK Linux | PASS con Xvfb |
+| Interacción GUI Linux | PASS; se observaron compresión y división |
+
+## Límites y pruebas pendientes
+
+- No se ha probado una sesión manual completa de la GUI Windows en un equipo físico.
+- No se ha medido rendimiento en un video real de 10 GB ni se garantiza un tiempo de proceso universal.
+- No se ha evaluado HDR, múltiples pistas, subtítulos ni todos los códecs posibles en los cuatro contenedores admitidos.
+- La reducción de tamaño y la calidad son aproximadas. Los puntos de división dependen de los keyframes.
+- No hubo revisión independiente del código.
+
+## Decisiones de implementación
+
+No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io por indisponibilidad DNS en el entorno original. Se usó Rust estándar, Win32 y GTK3 nativos, lectura de campos de FFprobe y temporales RAII propios; el proyecto quedó sin dependencias externas de crates.io.
+
+## Referencias técnicas
+
+- https://ffmpeg.org/ffmpeg.html
+- https://ffmpeg.org/ffmpeg-formats.html
+- https://doc.rust-lang.org/rustc/platform-support/windows-msvc.html
+- https://www.gyan.dev/ffmpeg/builds/
