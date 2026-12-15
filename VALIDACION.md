@@ -120,3 +120,22 @@ Workflow: https://github.com/javix142-gif/video-ligero/actions/runs/49647421250
 GitHub devolvió "Get Pages site failed ... Not Found" en actions/configure-pages@v5. La documentación oficial indica que la fuente del sitio debe habilitarse en **Settings > Pages > Build and deployment > Source: GitHub Actions**. No se ha publicado ni verificado una URL activa.
 
 Una vez que el propietario guarde esa configuración, debe ejecutarse nuevamente el workflow. URL esperada: https://javix142-gif.github.io/video-ligero/ .
+
+
+## Revalidación de publicación HTTPS — 15-12-2026
+
+Workflow: https://github.com/javix142-gif/video-ligero/actions/runs/49649931565
+
+| Paso | Resultado |
+|---|---|
+| Instalación de dependencias | PASS |
+| Pruebas unitarias | PASS: 8/8 |
+| Build Vite + FFmpeg WebAssembly | PASS |
+| Preparación del sitio estático | PASS |
+| Configuración de GitHub Pages | PASS |
+| Subida de artefacto Pages | PASS |
+| Deploy Pages | PASS |
+
+GitHub Actions reportó "Reported success!" y creó el despliegue para el commit 0af5566a8a990b1071537f47513947ee1c3449d8. URL publicada: https://javix142-gif.github.io/video-ligero/
+
+La apertura HTTP directa no pudo comprobarse desde el entorno de esta sesión por una limitación de acceso de red; el estado de despliegue está confirmado por el job deploy de GitHub Actions.
