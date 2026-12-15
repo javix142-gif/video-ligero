@@ -1,0 +1,93 @@
+name: HTML WebAssembly build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/html.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-html:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias web
+        working-directory: web
+        run: npm install --no-audit --no-fund
+
+      - name: Ejecutar pruebas unitarias
+        working-directory: web
+        run: npm test
+
+      - name: Compilar HTML y motor WebAssembly
+        working-directory: web
+        run: npm run build
+
+      - name: Verificar paquete local
+        working-directory: web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @('dist/index.html','dist/VideoLigero.html','dist/start-video-ligero.cmd','dist/server.ps1','dist/ffmpeg/ffmpeg-core.js','dist/ffmpeg/ffmpeg-core.wasm')) {
+            if (!(Test-Path $path)) { throw "Falta archivo requerido: $path" }
+          }
+          $wasm = Get-Item 'dist/ffmpeg/ffmpeg-core.wasm'
+          if ($wasm.Length -lt 10000000) { throw 'El núcleo WebAssembly parece incompleto.' }
+          $worker = Get-ChildItem 'dist/assets' -File | Where-Object { $_.Name -match 'worker' }
+          if (!$worker) { throw 'No se encontró el worker empaquetado por Vite.' }
+          $wasmHash = (Get-FileHash 'dist/ffmpeg/ffmpeg-core.wasm' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "FFmpeg core SHA256: $wasmHash" | Set-Content 'dist/FFMPEG_CORE_SHA256.txt' -Encoding ascii
+          Get-ChildItem dist -Recurse -File | Select-Object FullName,Length
+
+      - name: Probar servidor HTTP local
+        working-directory: web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $server = Start-Process -FilePath powershell.exe -ArgumentList @('-NoLogo','-NoProfile','-File',"$PWD\dist\server.ps1") -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 300
+              try {
+                $response = Invoke-WebRequest -Uri 'http://127.0.0.1:8765/' -UseBasicParsing -TimeoutSec 2
+                if ($response.StatusCode -eq 200 -and $response.Content -match 'Video Ligero') { $ready = $true; break }
+              } catch {}
+            }
+            if (!$ready) { throw 'El servidor local no entregó index.html en el puerto esperado.' }
+            $wasmResponse = Invoke-WebRequest -Uri 'http://127.0.0.1:8765/ffmpeg/ffmpeg-core.wasm' -Method Head -UseBasicParsing -TimeoutSec 5
+            if ($wasmResponse.StatusCode -ne 200) { throw 'El servidor local no entregó el recurso WebAssembly.' }
+            if ($wasmResponse.Headers['Content-Type'] -ne 'application/wasm') { throw 'El tipo MIME del WebAssembly no es application/wasm.' }
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Crear ZIP portable HTML
+        working-directory: web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Compress-Archive -Path 'dist\*' -DestinationPath 'Video_Ligero_HTML_0.1.0_Windows_x64.zip' -CompressionLevel Optimal
+          Get-FileHash 'Video_Ligero_HTML_0.1.0_Windows_x64.zip' -Algorithm SHA256 | Format-List
+
+      - name: Publicar paquete portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Video_Ligero_HTML_0.1.0_Windows_x64
+          path: web/Video_Ligero_HTML_0.1.0_Windows_x64.zip
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

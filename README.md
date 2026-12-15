@@ -46,3 +46,12 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
+
+
+## Versión HTML local (Windows)
+
+La carpeta `web/` contiene una aplicación web que funciona desde Edge o Chrome, sin instalar Rust, Cargo, FFmpeg ni Visual Studio. Descarga el paquete ZIP desde la ejecución de GitHub Actions, extrae todo y ejecuta `start-video-ligero.cmd`. El motor FFmpeg WebAssembly está incluido, por lo que funciona sin Internet después de extraerlo.
+
+Incluye compresión aproximada del 30%, 52% y 75%, y división en 2–5 partes. Los archivos se procesan localmente y no se suben a Internet.
+
+**Límite de la versión HTML:** hasta 1 GB por archivo (recomendado hasta 500 MB). ffmpeg.wasm tiene un límite documentado de 2 GB y el navegador puede quedarse sin memoria antes. No es adecuada para videos de 10 GB; para esos casos se necesita el motor nativo.

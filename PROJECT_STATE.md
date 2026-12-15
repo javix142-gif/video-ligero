@@ -22,3 +22,11 @@ Versión 0.1.0. Motor Rust sin crates externos; interfaz Win32 nativa para Windo
 - Pruebas adicionales de HDR, múltiples pistas, subtítulos y códecs no cubiertos.
 
 Ver `README.md` y `VALIDACION.md` para uso, evidencia y limitaciones.
+
+
+## Versión HTML / WebAssembly en desarrollo
+
+- Aplicación web local en `web/`: interfaz en español, FFmpeg WebAssembly 0.12.10, motor incluido en el ZIP y servidor HTTP loopback.
+- Funciones previstas: compresión H.264/AAC con objetivos 30%, 52%, 75%; división en 2–5 partes; MP4/MOV/MKV/AVI; descarga local de resultados.
+- Límite de producto HTML: 1 GB por archivo, recomendado hasta 500 MB. No admite videos de 10 GB; ffmpeg.wasm tiene límite documentado de 2 GB y restricciones de memoria del navegador.
+- Pendiente: build CI, pruebas unitarias, empaquetado ZIP y validación del servidor local. No declarar funcionamiento integral hasta completar Actions.
