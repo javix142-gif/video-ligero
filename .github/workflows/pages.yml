@@ -1,0 +1,74 @@
+name: Publish Video Ligero HTML
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        working-directory: web
+        run: npm install --no-audit --no-fund
+
+      - name: Ejecutar pruebas
+        working-directory: web
+        run: npm test
+
+      - name: Compilar aplicación
+        working-directory: web
+        run: npm run build
+
+      - name: Preparar sitio estático
+        run: |
+          mkdir -p pages-dist
+          cp -R web/dist/index.html web/dist/assets web/dist/ffmpeg pages-dist/
+          touch pages-dist/.nojekyll
+          test -s pages-dist/index.html
+          test -s pages-dist/ffmpeg/ffmpeg-core.wasm
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages-dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
