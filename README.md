@@ -46,17 +46,3 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
-
-
-## Abrir sin ejecutar PowerShell (GitHub Pages)
-
-Se agregó un flujo de publicación para disponer de una dirección HTTPS, sin instalar ni ejecutar programas en Windows. El primer despliegue requiere habilitar GitHub Pages una sola vez:
-
-1. Abre https://github.com/javix142-gif/video-ligero/settings/pages
-2. En **Build and deployment**, selecciona **Source: GitHub Actions**.
-3. Guarda el cambio.
-4. En **Actions**, ejecuta el flujo **Publish Video Ligero HTML** con **Run workflow** (o vuelve a ejecutar el intento fallido).
-
-Una vez publicado, la aplicación se abrirá en https://javix142-gif.github.io/video-ligero/ . No requiere PowerShell ni servidor local. Los archivos de video se procesan en el navegador; no se envían al sitio ni a GitHub. El código de la aplicación y el motor WebAssembly sí se sirven desde GitHub Pages.
-
-El primer intento de publicación se detuvo porque GitHub Pages todavía no está habilitado en la configuración del repositorio. La compilación Vite y las 8 pruebas unitarias sí terminaron correctamente.
