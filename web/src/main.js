@@ -1,4 +1,4 @@
-import { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
   MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildSplitArgs,
   extensionOf, formatBytes, formatDuration, isSupportedFile, parseMediaInfo,
@@ -52,6 +52,7 @@ function updateControls(){
   ui.startBtn.disabled=!engineLoaded||!selectedFile||busy||pending||
     (mode==="compress"&&!compressionAvailable)||(mode==="split"&&!splittingAvailable);
   ui.cancelBtn.hidden=!busy;
+  if(busy)ui.cancelBtn.disabled=false;
   ui.startBtn.hidden=busy;
   ui.clearResultsBtn.disabled=busy;
   ui.resultsPanel.hidden=outputs.length===0;
@@ -199,7 +200,7 @@ async function mountSelectedFile(){
   const virtualFile=new File([selectedFile],"input."+extension,{
     type:selectedFile.type||"application/octet-stream",lastModified:selectedFile.lastModified
   });
-  await ffmpeg.mount(FFFSType.WORKERFS,{files:[virtualFile]},"/input");
+  await ffmpeg.mount("WORKERFS",{files:[virtualFile]},"/input");
   inputMounted=true;
   return "/input/input."+extension;
 }
