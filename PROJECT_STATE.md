@@ -36,3 +36,13 @@ Ver README.md y VALIDACION.md para uso, evidencia y limitaciones.
 - Acción manual única requerida del propietario: Settings > Pages > Build and deployment > Source: GitHub Actions. Luego ejecutar el workflow "Publish Video Ligero HTML".
 - URL prevista: https://javix142-gif.github.io/video-ligero/ . Aún no está publicada ni verificada.
 - Una vez desplegada, no requiere PowerShell, CMD, servidor local ni instalación en el computador. El video seleccionado permanece en el navegador; el sitio solo sirve la aplicación y el núcleo WebAssembly.
+
+
+## Publicación HTTPS — estado vigente (15-12-2026)
+- El usuario cambió el repositorio a público y seleccionó GitHub Actions en Settings > Pages.
+- Se corrigió el workflow con actions/configure-pages@v5 y enablement: true.
+- Ejecución 49649931565 finalizada con conclusión success: https://github.com/javix142-gif/video-ligero/actions/runs/49649931565
+- Build, 8/8 pruebas unitarias, configuración de Pages, artefacto y deploy: PASS.
+- URL publicada por GitHub Actions: https://javix142-gif.github.io/video-ligero/
+- El navegador no sube el video seleccionado; el sitio entrega la app y el motor WebAssembly.
+- Límite de entrada de la app HTML: 1 GB; recomendado hasta 500 MB. No admite el objetivo original de 10 GB.
