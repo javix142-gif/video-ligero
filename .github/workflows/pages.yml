@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pages: read
+      pages: write
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -53,6 +53,8 @@ jobs:
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Subir artefacto de Pages
         uses: actions/upload-pages-artifact@v4
