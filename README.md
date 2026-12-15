@@ -46,12 +46,3 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
-
-
-## Versión HTML local (Windows)
-
-Descarga el paquete desde [GitHub Actions — compilación HTML](https://github.com/javix142-gif/video-ligero/actions/runs/49645817493). Extrae el ZIP interior, extrae todos sus archivos en una carpeta y ejecuta start-video-ligero.cmd. Se abrirá Edge/Chrome con la aplicación local.
-
-Incluye FFmpeg WebAssembly; una vez descargado el paquete, funciona sin Internet. Los videos se procesan en el navegador y no se suben a un servidor. Admite MP4, MOV, MKV y AVI, compresión 30%, 52% y 75%, y división en 2–5 partes.
-
-**Límite HTML:** máximo 1 GB por archivo; recomendado hasta 500 MB. No admite videos de 10 GB. No abras VideoLigero.html directamente mediante file://; utiliza el lanzador incluido. Si las políticas del equipo bloquean PowerShell o servidores locales, solicita autorización a informática.
