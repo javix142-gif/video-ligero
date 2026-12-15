@@ -46,3 +46,10 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
+
+
+## Instalador MSI por usuario
+
+El proyecto genera también `VideoLigero_0.1.0_x64.msi`, un instalador Windows Installer de ámbito **solo para el usuario actual**. Instala los archivos en `%LOCALAPPDATA%\Programs\Video Ligero` y crea un acceso directo en el menú Inicio; está diseñado para no solicitar privilegios de administrador.
+
+El MSI contiene el mismo `VideoLigero.exe` y los mismos binarios FFmpeg/FFprobe que el ZIP portable. **Cambiar de ZIP a MSI no evita una detección antivirus ni una política AppLocker/WDAC**. El instalador se distribuye sin firma de editor; SmartScreen o el antivirus pueden seguir mostrando avisos. No se modifica ni oculta el contenido para eludir controles de seguridad.

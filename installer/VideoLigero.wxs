@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Video Ligero"
+    Manufacturer="Video Ligero"
+    Version="0.1.0"
+    UpgradeCode="{A9C86C8B-7B9B-4B8A-91EA-72B1B4E7D8A2}"
+    Scope="perUser">
+    <SummaryInformation Description="Instalador por usuario de Video Ligero para Windows x64." />
+    <MajorUpgrade DowngradeErrorMessage="Ya hay una versión más reciente de Video Ligero instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Video Ligero" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Video Ligero" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Video Ligero" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="*">
+      <Shortcut
+        Id="VideoLigeroStartMenuShortcut"
+        Name="Video Ligero"
+        Description="Comprimir y dividir videos localmente"
+        Target="[INSTALLFOLDER]VideoLigero.exe"
+        WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveVideoLigeroStartMenuFolder" On="uninstall" />
+      <RegistryValue
+        Root="HKCU"
+        Key="Software\VideoLigero"
+        Name="Installed"
+        Type="integer"
+        Value="1"
+        KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

@@ -7,12 +7,16 @@ Versión 0.1.0. Motor Rust sin crates externos; interfaz Win32 nativa para Windo
 - Windows x64 MSVC: compilación Release completada en GitHub Actions con Rust 1.100.1.
 - Windows: 8 pruebas automatizadas aprobadas; 1 prueba de archivo lógico de 10 GB omitida por espacio de disco.
 - Windows: prueba automatizada de arranque de la interfaz aprobada.
-- Paquete portable Windows generado, descargado y verificado. SHA-256 del ZIP: `9363d5f1e49978dea66171cc4519ddc20e8c5f871454ffe1074a39b75a597250`.
+- ZIP portable Windows generado y verificado; SHA-256: `9363d5f1e49978dea66171cc4519ddc20e8c5f871454ffe1074a39b75a597250`.
+- Se añadió un instalador MSI por usuario con WiX 5.0.2. Su instalación, arranque y desinstalación se validan en GitHub Actions; resultado de esa validación pendiente de la siguiente ejecución.
 
 ## Distribución
-`Video_Ligero_0.1.0_Windows_x64.zip` contiene `VideoLigero.exe`, FFmpeg 9.1 Essentials, FFprobe, licencia, instrucciones y hashes. Extraer completo y mantener los ejecutables en la misma carpeta.
+- ZIP portable: `Video_Ligero_0.1.0_Windows_x64.zip`.
+- MSI per-user: `VideoLigero_0.1.0_x64.msi`; destino `%LOCALAPPDATA%\Programs\Video Ligero`. No requiere elevación por diseño.
+- Ambos contienen el mismo ejecutable y los mismos binarios FFmpeg/FFprobe. El MSI no evita detecciones antivirus ni sustituye una firma de confianza.
 
 ## Pendiente
+- Resultado del build y prueba de instalación MSI.
 - Prueba manual completa en un equipo Windows físico.
 - Medición de rendimiento con archivos reales grandes.
 - Pruebas adicionales de HDR, múltiples pistas, subtítulos y códecs no cubiertos.

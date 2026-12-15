@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 20
     defaults:
       run:
         shell: pwsh
@@ -436,6 +436,49 @@ jobs:
           if (!$p.WaitForExit(15000)) { $p.Kill(); throw 'La ventana no terminó la prueba de arranque' }
           if ($p.ExitCode -ne 0) { throw "Fallo de arranque: $($p.ExitCode)" }
           Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Generar instalador MSI por usuario y probar instalación
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet tool install --global wix --version 5.0.2
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar WiX Toolset 5.0.2' }
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix --version
+          if ($LASTEXITCODE -ne 0) { throw 'WiX no está operativo' }
+          New-Item -ItemType Directory -Force -Path msi-dist | Out-Null
+          $publishDir = (Resolve-Path dist).Path
+          wix build installer/VideoLigero.wxs -arch x64 -d "PublishDir=$publishDir" -o "$PWD\msi-dist\VideoLigero_0.1.0_x64.msi"
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el MSI' }
+          $msi = (Resolve-Path msi-dist/VideoLigero_0.1.0_x64.msi).Path
+          if ((Get-Item $msi).Length -lt 1000000) { throw 'El MSI parece incompleto' }
+          $log = "$PWD\msi-install.log"
+          $installArgs = "/i `"$msi`" /qn /norestart /l*v `"$log`""
+          $install = Start-Process -FilePath msiexec.exe -ArgumentList $installArgs -Wait -PassThru
+          if ($install.ExitCode -notin @(0, 3010)) {
+            if (Test-Path $log) { Get-Content $log -Tail 80 }
+            throw "Falló la instalación de prueba MSI: $($install.ExitCode)"
+          }
+          $installed = Join-Path $env:LOCALAPPDATA 'Programs\Video Ligero'
+          if (!(Test-Path "$installed\VideoLigero.exe")) {
+            if (Test-Path $log) { Get-Content $log -Tail 80 }
+            throw "No se encontró la instalación per-user en $installed"
+          }
+          & "$installed\ffmpeg.exe" -version | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg no arrancó desde la instalación MSI' }
+          $p = Start-Process -FilePath "$installed\VideoLigero.exe" -ArgumentList '--smoke-test' -PassThru
+          if (!$p.WaitForExit(15000)) { $p.Kill(); throw 'La interfaz instalada no completó la prueba de arranque' }
+          if ($p.ExitCode -ne 0) { throw "La aplicación instalada devolvió $($p.ExitCode)" }
+          $uninstall = Start-Process -FilePath msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($uninstall.ExitCode -notin @(0, 3010)) { throw "Falló la desinstalación de prueba: $($uninstall.ExitCode)" }
+          if (Test-Path "$installed\VideoLigero.exe") { throw 'La desinstalación dejó el ejecutable instalado' }
+          Get-FileHash $msi -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLowerInvariant())  VideoLigero_0.1.0_x64.msi" } | Set-Content msi-dist/SHA256SUMS.txt -Encoding ascii
+      - name: Entregar instalador MSI por usuario
+        uses: actions/upload-artifact@v4
+        with:
+          name: Video_Ligero_0.1.0_Windows_x64_MSI
+          path: msi-dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
       - name: Entregar aplicación portable
         uses: actions/upload-artifact@v4
         with:

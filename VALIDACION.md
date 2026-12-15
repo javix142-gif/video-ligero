@@ -64,3 +64,10 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 - https://ffmpeg.org/ffmpeg-formats.html
 - https://doc.rust-lang.org/rustc/platform-support/windows-msvc.html
 - https://www.gyan.dev/ffmpeg/builds/
+
+
+## Instalador MSI por usuario — validación automatizada
+
+El workflow ahora genera un MSI con WiX Toolset 5.0.2 y ejecuta una prueba de instalación silenciosa, comprobación de los archivos instalados, arranque de la aplicación y desinstalación. El instalador usa el ámbito per-user y la ruta `%LOCALAPPDATA%\Programs\Video Ligero`, por lo que no requiere elevación por diseño. El resultado y sus hashes se publican como un artefacto independiente.
+
+**Limitación de seguridad:** el MSI no está firmado con un certificado de una autoridad de confianza y contiene el mismo ejecutable PE que el ZIP portable. No se garantiza que Defender, SmartScreen ni las políticas corporativas permitan su descarga, instalación o ejecución. El cambio de contenedor no es un mecanismo para evitar detecciones.
