@@ -76,3 +76,29 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 - El MSI no está firmado con un certificado de una autoridad de confianza y contiene el mismo EXE que el ZIP portable.
 
 **Limitación de seguridad:** el MSI no está firmado con un certificado de una autoridad de confianza y contiene el mismo ejecutable PE que el ZIP portable. No se garantiza que Defender, SmartScreen ni las políticas corporativas permitan su descarga, instalación o ejecución. El cambio de contenedor no es un mecanismo para evitar detecciones.
+
+
+## Versión HTML / WebAssembly — validación de build
+
+**Resultado CI: PASS.** Ejecución: [49645084416](https://github.com/javix142-gif/video-ligero/actions/runs/49645084416), commit e78c2d19a3cd900afbd84ad6370954136f937c9a.
+
+| Verificación | Resultado |
+|---|---|
+| Instalación npm en Windows runner, Node 22 | PASS |
+| Pruebas unitarias Node | PASS: 8/8 |
+| Build Vite 6.1.0 | PASS |
+| Worker FFmpeg empaquetado | PASS, 2,374 bytes |
+| Núcleo FFmpeg WebAssembly | PASS, 32,232,419 bytes |
+| Servidor local PowerShell/TCP | PASS |
+| GET de index.html | HTTP 200 |
+| HEAD de ffmpeg-core.wasm | HTTP 200, MIME application/wasm |
+| ZIP portable | PASS, 10,420,944 bytes |
+
+- Paquete: Video_Ligero_HTML_0.1.0.zip.
+- SHA-256 del paquete: fa195ff11a74b5ab8ad2ef816d258ee4a393ec9e7989a25b76fa737a5059adc6.
+- SHA-256 de ffmpeg-core.wasm: 9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7.
+- Artefacto de Actions ID 16930215230; el ZIP descargado del artefacto se extrajo y su ZIP interior se verificó con unzip -t. No contiene EXE ni MSI.
+
+**Alcance de las pruebas:** se validaron las pruebas unitarias de cálculos y argumentos, el empaquetado, los recursos y el servidor local. No se ha validado todavía una sesión real de Edge/Chrome que cargue el core, procese un video de prueba y descargue la salida. Por ello, el paquete queda disponible para una primera prueba controlada con un video pequeño, no se declara probado integralmente el procesamiento multimedia en navegador.
+
+**Límites:** la aplicación HTML impone un máximo de 1 GB por archivo y recomienda hasta 500 MB. La FAQ oficial de ffmpeg.wasm documenta un máximo de entrada de 2 GB debido a límites de WebAssembly, con posibles restricciones inferiores por RAM. Los videos de 10 GB requieren la versión nativa.
