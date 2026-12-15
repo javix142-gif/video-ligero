@@ -195,13 +195,20 @@ async function loadEngine(){
   if(engineLoaded&&shouldAnalyze&&selectedFile&&!mediaInfo)await analyzeSelectedFile();
 }
 async function mountSelectedFile(){
+  try{await ffmpeg.deleteDir("/input");}catch{}
   await ffmpeg.createDir("/input");
   const extension=extensionOf(selectedFile.name);
   const virtualFile=new File([selectedFile],"input."+extension,{
     type:selectedFile.type||"application/octet-stream",lastModified:selectedFile.lastModified
   });
-  await ffmpeg.mount("WORKERFS",{files:[virtualFile]},"/input");
-  inputMounted=true;
+  try{
+    const mounted=await ffmpeg.mount("WORKERFS",{files:[virtualFile]},"/input");
+    if(!mounted)throw new Error("El motor no pudo montar el archivo de entrada.");
+    inputMounted=true;
+  }catch(error){
+    try{await ffmpeg.deleteDir("/input");}catch{}
+    throw new Error("El navegador no pudo abrir el archivo directamente. Comprueba que el archivo esté disponible y que Edge/Chrome permita el almacenamiento local. "+error.message);
+  }
   return "/input/input."+extension;
 }
 async function unmountInput(){
