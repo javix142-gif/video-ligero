@@ -22,7 +22,7 @@ Write-Host ""
 Write-Host "Video Ligero HTML disponible en http://127.0.0.1:$port/" -ForegroundColor Green
 Write-Host "Servidor limitado a este computador. Cierra esta ventana para detenerlo."
 Write-Host ""
-Start-Process "http://127.0.0.1:$port/"
+try { Start-Process "http://127.0.0.1:$port/" } catch { Write-Warning "No se pudo abrir el navegador automáticamente. Abre manualmente http://127.0.0.1:$port/" }
 
 function Get-MimeType([string]$path) {
     switch ([System.IO.Path]::GetExtension($path).ToLowerInvariant()) {
