@@ -12,12 +12,12 @@ Versión 0.1.0. Repositorio: javix142-gif/video-ligero.
 
 ## Distribución HTML / WebAssembly
 - Código fuente en web/. FFmpeg WebAssembly 0.12.10, Vite 6.1.0, motor y worker empaquetados localmente.
-- Build HTML completado en GitHub Actions run 49645084416: PASS.
+- Build HTML completado en GitHub Actions run 49645817493: PASS.
 - Pruebas unitarias Node: 8/8 PASS.
 - Verificación del paquete: HTML, JS, worker y core WASM presentes; WASM 32,232,419 bytes; SHA-256 9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7.
 - Servidor local PowerShell/TCP probado en Windows: entrega index.html y ffmpeg-core.wasm con MIME application/wasm.
-- ZIP portable HTML generado y descargado: Video_Ligero_HTML_0.1.0.zip; 10,420,944 bytes; SHA-256 fa195ff11a74b5ab8ad2ef816d258ee4a393ec9e7989a25b76fa737a5059adc6.
-- Artefacto Actions ID 16930215230, disponible hasta 2026-12-22.
+- ZIP portable HTML generado y descargado: Video_Ligero_HTML_0.1.0.zip; 10,421,044 bytes; SHA-256 e0e331f111c4794dc55ca626208c864f62664fc0e988a61ca426328b6dfba9c9.
+- Artefacto Actions ID 16931030713, disponible hasta 2026-12-22.
 - El ZIP contiene 11 archivos y no incluye EXE ni MSI.
 
 ## Límites y pendientes

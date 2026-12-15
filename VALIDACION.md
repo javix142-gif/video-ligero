@@ -80,7 +80,7 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 
 ## Versión HTML / WebAssembly — validación de build
 
-**Resultado CI: PASS.** Ejecución: [49645084416](https://github.com/javix142-gif/video-ligero/actions/runs/49645084416), commit e78c2d19a3cd900afbd84ad6370954136f937c9a.
+**Resultado CI: PASS.** Ejecución: [49645817493](https://github.com/javix142-gif/video-ligero/actions/runs/49645084416), commit 9396ddbc8837dbfeb48e537936249c2be0814817.
 
 | Verificación | Resultado |
 |---|---|
@@ -92,12 +92,12 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 | Servidor local PowerShell/TCP | PASS |
 | GET de index.html | HTTP 200 |
 | HEAD de ffmpeg-core.wasm | HTTP 200, MIME application/wasm |
-| ZIP portable | PASS, 10,420,944 bytes |
+| ZIP portable | PASS, 10,421,044 bytes |
 
 - Paquete: Video_Ligero_HTML_0.1.0.zip.
-- SHA-256 del paquete: fa195ff11a74b5ab8ad2ef816d258ee4a393ec9e7989a25b76fa737a5059adc6.
+- SHA-256 del paquete: e0e331f111c4794dc55ca626208c864f62664fc0e988a61ca426328b6dfba9c9.
 - SHA-256 de ffmpeg-core.wasm: 9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7.
-- Artefacto de Actions ID 16930215230; el ZIP descargado del artefacto se extrajo y su ZIP interior se verificó con unzip -t. No contiene EXE ni MSI.
+- Artefacto de Actions ID 16931030713; el ZIP descargado del artefacto se extrajo y su ZIP interior se verificó con unzip -t. No contiene EXE ni MSI.
 
 **Alcance de las pruebas:** se validaron las pruebas unitarias de cálculos y argumentos, el empaquetado, los recursos y el servidor local. No se ha validado todavía una sesión real de Edge/Chrome que cargue el core, procese un video de prueba y descargue la salida. Por ello, el paquete queda disponible para una primera prueba controlada con un video pequeño, no se declara probado integralmente el procesamiento multimedia en navegador.
 
