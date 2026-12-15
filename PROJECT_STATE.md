@@ -27,3 +27,12 @@ Versión 0.1.0. Repositorio: javix142-gif/video-ligero.
 - La compresión y los tamaños son aproximados; los cortes de división dependen de los fotogramas clave.
 
 Ver README.md y VALIDACION.md para uso, evidencia y limitaciones.
+
+
+## Publicación web HTTPS
+- Se agregó .github/workflows/pages.yml para compilar la aplicación, ejecutar pruebas, preparar el sitio estático y publicarlo mediante GitHub Pages.
+- Build y pruebas del primer intento: PASS (8/8); Vite build y preparación de artefacto: PASS.
+- Despliegue detenido en actions/configure-pages@v5: el repositorio aún no tiene GitHub Pages habilitado/configurado con fuente GitHub Actions (run 49647421250).
+- Acción manual única requerida del propietario: Settings > Pages > Build and deployment > Source: GitHub Actions. Luego ejecutar el workflow "Publish Video Ligero HTML".
+- URL prevista: https://javix142-gif.github.io/video-ligero/ . Aún no está publicada ni verificada.
+- Una vez desplegada, no requiere PowerShell, CMD, servidor local ni instalación en el computador. El video seleccionado permanece en el navegador; el sitio solo sirve la aplicación y el núcleo WebAssembly.

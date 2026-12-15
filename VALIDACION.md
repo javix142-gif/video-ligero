@@ -102,3 +102,21 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 **Alcance de las pruebas:** se validaron las pruebas unitarias de cálculos y argumentos, el empaquetado, los recursos y el servidor local. No se ha validado todavía una sesión real de Edge/Chrome que cargue el core, procese un video de prueba y descargue la salida. Por ello, el paquete queda disponible para una primera prueba controlada con un video pequeño, no se declara probado integralmente el procesamiento multimedia en navegador.
 
 **Límites:** la aplicación HTML impone un máximo de 1 GB por archivo y recomienda hasta 500 MB. La FAQ oficial de ffmpeg.wasm documenta un máximo de entrada de 2 GB debido a límites de WebAssembly, con posibles restricciones inferiores por RAM. Los videos de 10 GB requieren la versión nativa.
+
+
+## Publicación HTTPS con GitHub Pages
+
+Workflow: https://github.com/javix142-gif/video-ligero/actions/runs/49647421250
+
+| Paso | Resultado |
+|---|---|
+| Instalación de dependencias | PASS |
+| Pruebas unitarias | PASS: 8/8 |
+| Build Vite y FFmpeg WebAssembly | PASS |
+| Preparación de sitio estático (index, assets y core WASM) | PASS |
+| Configurar GitHub Pages | BLOCKED: Pages no está habilitado en el repositorio |
+| Deploy | No ejecutado |
+
+GitHub devolvió "Get Pages site failed ... Not Found" en actions/configure-pages@v5. La documentación oficial indica que la fuente del sitio debe habilitarse en **Settings > Pages > Build and deployment > Source: GitHub Actions**. No se ha publicado ni verificado una URL activa.
+
+Una vez que el propietario guarde esa configuración, debe ejecutarse nuevamente el workflow. URL esperada: https://javix142-gif.github.io/video-ligero/ .
