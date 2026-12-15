@@ -1,0 +1,34 @@
+VIDEO LIGERO HTML 0.1.0
+=======================
+
+INICIO
+1. Extrae TODO el contenido del ZIP en una carpeta.
+2. Ejecuta start-video-ligero.cmd.
+3. Se abrirá el navegador en http://127.0.0.1:8765 (o el siguiente puerto libre).
+4. Pulsa "Cargar motor" y espera a que termine.
+5. Selecciona el video y elige Comprimir o Dividir.
+6. Descarga los resultados antes de cerrar la pestaña.
+
+No requiere instalar Rust, Cargo, FFmpeg, Node.js ni Visual Studio.
+No requiere permisos de administrador por diseño.
+El motor FFmpeg WebAssembly está incluido en la carpeta ffmpeg; tras extraer el paquete funciona sin Internet.
+
+FORMATOS
+Entrada: MP4, MOV, MKV y AVI.
+Compresión: MP4 H.264/AAC.
+División: conserva el contenedor original y copia las pistas principales.
+
+LÍMITES IMPORTANTES
+- Esta versión HTML admite archivos de hasta 1 GB.
+- Se recomienda trabajar con archivos de hasta 500 MB y cerrar otras pestañas.
+- ffmpeg.wasm tiene un límite de entrada documentado de 2 GB por restricciones de WebAssembly; el navegador puede quedarse sin memoria bastante antes.
+- No procesa videos de 10 GB. Para ese tamaño se requiere la versión nativa de escritorio.
+- La división copia los streams y corta en fotogramas clave; la duración de cada parte puede variar.
+- La compresión es aproximada; al descargar se muestra el porcentaje real obtenido.
+
+PRIVACIDAD Y SEGURIDAD
+Los videos se procesan en el navegador del propio computador. Esta aplicación no sube videos a Internet ni llama a servidores externos.
+El script inicia un servidor HTTP limitado a 127.0.0.1 para que el navegador pueda utilizar Web Workers y WebAssembly locales. No instala software ni modifica la configuración de seguridad.
+Si una política institucional bloquea PowerShell, servidores locales o WebAssembly, no intentes eludirla: solicita autorización al área de informática.
+
+Para detener el servidor, cierra la ventana de consola.

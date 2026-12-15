@@ -1,0 +1,413 @@
+import { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
+import {
+  MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildSplitArgs,
+  extensionOf, formatBytes, formatDuration, isSupportedFile, parseMediaInfo,
+  parseProgressMessage, safeStem, splitTimes, targetBytes
+} from "./engine.js";
+import "./style.css";
+
+const byId=(id)=>document.getElementById(id);
+const ui={
+  engineStatus:byId("engineStatus"),loadEngineBtn:byId("loadEngineBtn"),fileInput:byId("fileInput"),
+  dropzone:byId("dropzone"),dropTitle:byId("dropTitle"),dropHint:byId("dropHint"),selectFileBtn:byId("selectFileBtn"),
+  fileInfo:byId("fileInfo"),fileName:byId("fileName"),fileMeta:byId("fileMeta"),removeFileBtn:byId("removeFileBtn"),
+  fileWarning:byId("fileWarning"),modeTabs:[...document.querySelectorAll(".mode-tab")],
+  compressPanel:byId("compressPanel"),splitPanel:byId("splitPanel"),
+  levelOptions:[...document.querySelectorAll(".level-option")],splitParts:byId("splitParts"),
+  estimateLabel:byId("estimateLabel"),estimateValue:byId("estimateValue"),startBtn:byId("startBtn"),
+  cancelBtn:byId("cancelBtn"),progressPanel:byId("progressPanel"),progressStatus:byId("progressStatus"),
+  progressPercent:byId("progressPercent"),progressBar:byId("progressBar"),progressNote:byId("progressNote"),
+  message:byId("message"),resultsPanel:byId("resultsPanel"),resultSummary:byId("resultSummary"),
+  resultFiles:byId("resultFiles"),clearResultsBtn:byId("clearResultsBtn")
+};
+
+let ffmpeg=null,engineLoaded=false,compressionAvailable=false,splittingAvailable=false;
+let selectedFile=null,mediaInfo=null,mode="compress",compressionPercent=52,splitPartCount=2;
+let busy=false,cancelled=false,outputs=[],activeLogs=null,activeProgress=null,inputMounted=false;
+
+function setMessage(text,type=""){
+  ui.message.textContent=text||"";
+  ui.message.className="message"+(type?" "+type:"");
+}
+function setProgress(value,label){
+  const bounded=Math.max(0,Math.min(100,value));
+  ui.progressBar.value=bounded;
+  ui.progressPercent.textContent=Math.round(bounded)+"%";
+  if(label)ui.progressStatus.textContent=label;
+}
+function updateControls(){
+  const pending=outputs.length>0;
+  ui.loadEngineBtn.disabled=busy||engineLoaded;
+  ui.loadEngineBtn.textContent=engineLoaded?"Motor cargado":"Cargar motor (aprox. 31 MB)";
+  ui.fileInput.disabled=busy||pending;
+  ui.selectFileBtn.disabled=busy||pending;
+  ui.removeFileBtn.disabled=busy||pending;
+  ui.modeTabs.forEach(button=>{
+    button.disabled=busy||pending||(engineLoaded&&button.dataset.mode==="split"&&!splittingAvailable);
+  });
+  ui.levelOptions.forEach(button=>{
+    button.disabled=busy||pending||(engineLoaded&&!compressionAvailable);
+  });
+  ui.splitParts.disabled=busy||pending;
+  ui.startBtn.disabled=!engineLoaded||!selectedFile||busy||pending||
+    (mode==="compress"&&!compressionAvailable)||(mode==="split"&&!splittingAvailable);
+  ui.cancelBtn.hidden=!busy;
+  ui.startBtn.hidden=busy;
+  ui.clearResultsBtn.disabled=busy;
+  ui.resultsPanel.hidden=outputs.length===0;
+  updateEstimate();
+}
+function updateEstimate(){
+  if(!selectedFile){
+    ui.estimateLabel.textContent="Selecciona un video para ver la estimación.";
+    ui.estimateValue.textContent="";
+    return;
+  }
+  if(mode==="compress"){
+    if(mediaInfo){
+      try{
+        ui.estimateLabel.textContent="Tamaño objetivo aproximado";
+        ui.estimateValue.textContent=formatBytes(targetBytes(selectedFile.size,compressionPercent));
+      }catch{
+        ui.estimateLabel.textContent="No se pudo calcular el tamaño objetivo.";
+        ui.estimateValue.textContent="";
+      }
+    }else{
+      ui.estimateLabel.textContent="Reducción objetivo";
+      ui.estimateValue.textContent=compressionPercent+"%";
+    }
+  }else if(mediaInfo){
+    ui.estimateLabel.textContent="Duración aproximada por parte";
+    ui.estimateValue.textContent=formatDuration(mediaInfo.duration/splitPartCount);
+  }else{
+    ui.estimateLabel.textContent="Cantidad de partes";
+    ui.estimateValue.textContent=splitPartCount+" partes proporcionales";
+  }
+}
+function setMode(nextMode){
+  if(busy||outputs.length||(nextMode==="split"&&engineLoaded&&!splittingAvailable))return;
+  mode=nextMode;
+  ui.modeTabs.forEach(button=>{
+    const active=button.dataset.mode===mode;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-selected",String(active));
+  });
+  ui.compressPanel.hidden=mode!=="compress";
+  ui.splitPanel.hidden=mode!=="split";
+  updateControls();
+}
+function selectFile(file){
+  if(!file||busy||outputs.length)return;
+  if(!isSupportedFile(file.name)){
+    setMessage("Formato no admitido. Selecciona MP4, MOV, MKV o AVI.","error");
+    return;
+  }
+  if(file.size<=0){
+    setMessage("El archivo está vacío.","error");
+    return;
+  }
+  if(file.size>MAX_INPUT_BYTES){
+    setMessage("Este archivo pesa "+formatBytes(file.size)+". La versión HTML admite hasta 1 GB por los límites de memoria de WebAssembly. Para videos de 10 GB se necesita la versión nativa.","error");
+    return;
+  }
+  selectedFile=file;
+  mediaInfo=null;
+  ui.fileInfo.hidden=false;
+  ui.dropzone.hidden=true;
+  ui.fileName.textContent=file.name;
+  ui.fileMeta.textContent=formatBytes(file.size)+" · "+extensionOf(file.name).toUpperCase();
+  ui.fileWarning.hidden=file.size<=RECOMMENDED_INPUT_BYTES;
+  ui.fileWarning.textContent="Archivo grande para un navegador. Se recomienda trabajar con videos de hasta "+formatBytes(RECOMMENDED_INPUT_BYTES)+" y cerrar otras pestañas para reducir el riesgo de falta de memoria.";
+  setMessage("Video seleccionado. Carga el motor y analiza el archivo para continuar.");
+  updateControls();
+  if(engineLoaded)analyzeSelectedFile();
+}
+function removeSelectedFile(){
+  if(busy||outputs.length)return;
+  selectedFile=null;mediaInfo=null;
+  ui.fileInfo.hidden=true;ui.dropzone.hidden=false;ui.fileWarning.hidden=true;ui.fileInput.value="";
+  setMessage("");updateControls();
+}
+function attachLogHandlers(instance){
+  instance.on("log",({message})=>{
+    if(activeLogs)activeLogs.push(message);
+    if(activeProgress){
+      const parsed=parseProgressMessage(message);
+      if(parsed.seconds!==null&&activeProgress.duration>0){
+        const fraction=Math.min(.995,Math.max(0,parsed.seconds/activeProgress.duration));
+        setProgress((activeProgress.base+activeProgress.span*fraction)*100,activeProgress.label);
+      }
+    }
+  });
+}
+async function executeCaptured(args,progress=null,allowNonzero=false){
+  const logs=[];
+  activeLogs=logs;
+  activeProgress=progress;
+  let code;
+  try{code=await ffmpeg.exec(args);}
+  finally{activeProgress=null;activeLogs=null;}
+  const text=logs.join("\n");
+  if(code!==0&&!allowNonzero){
+    const lines=text.split(/\r?\n/).filter(line=>line.trim());
+    throw new Error(lines.slice(-8).join("\n")||"FFmpeg terminó con código "+code+".");
+  }
+  return {code,text};
+}
+async function loadEngine(){
+  if(engineLoaded||busy)return;
+  if(location.protocol==="file:"){
+    setMessage("No abras VideoLigero.html directamente. Ejecuta start-video-ligero.cmd para iniciar el servidor local del paquete.","error");
+    return;
+  }
+  busy=true;
+  ui.engineStatus.textContent="Cargando el motor FFmpeg WebAssembly desde los archivos locales…";
+  ui.loadEngineBtn.disabled=true;
+  setMessage("La primera carga puede tardar unos segundos.");
+  let shouldAnalyze=false;
+  try{
+    ffmpeg=new FFmpeg();
+    attachLogHandlers(ffmpeg);
+    const coreURL=new URL("./ffmpeg/ffmpeg-core.js",document.baseURI).href;
+    const wasmURL=new URL("./ffmpeg/ffmpeg-core.wasm",document.baseURI).href;
+    await ffmpeg.load({coreURL,wasmURL});
+    const encoders=await executeCaptured(["-hide_banner","-encoders"]);
+    compressionAvailable=/\blibx264\b/.test(encoders.text)&&/\baac\b/.test(encoders.text);
+    const muxers=await executeCaptured(["-hide_banner","-muxers"]);
+    splittingAvailable=/\bsegment\b/.test(muxers.text);
+    engineLoaded=true;
+    shouldAnalyze=!!selectedFile;
+    ui.engineStatus.textContent="Motor cargado. Los videos se procesan en este equipo y no se envían a Internet.";
+    if(!compressionAvailable)ui.levelOptions.forEach(button=>{button.disabled=true;});
+    setMessage(!compressionAvailable
+      ?"El motor cargó, pero no informa los codificadores H.264/AAC necesarios. La compresión no estará disponible."
+      :(!splittingAvailable?"Motor cargado. El módulo de división no está disponible en esta compilación; puedes utilizar la compresión.":"Motor listo. Selecciona un video y comienza."),
+      !compressionAvailable?"error":"");
+  }catch(error){
+    if(ffmpeg){try{ffmpeg.terminate();}catch{}}
+    ffmpeg=null;engineLoaded=false;
+    ui.engineStatus.textContent="No se pudo cargar el motor local.";
+    setMessage("Error al cargar FFmpeg WebAssembly: "+error.message,"error");
+  }finally{
+    busy=false;updateControls();
+  }
+  if(engineLoaded&&shouldAnalyze&&selectedFile&&!mediaInfo)await analyzeSelectedFile();
+}
+async function mountSelectedFile(){
+  await ffmpeg.createDir("/input");
+  const extension=extensionOf(selectedFile.name);
+  const virtualFile=new File([selectedFile],"input."+extension,{
+    type:selectedFile.type||"application/octet-stream",lastModified:selectedFile.lastModified
+  });
+  await ffmpeg.mount(FFFSType.WORKERFS,{files:[virtualFile]},"/input");
+  inputMounted=true;
+  return "/input/input."+extension;
+}
+async function unmountInput(){
+  if(!ffmpeg||!inputMounted)return;
+  try{await ffmpeg.unmount("/input");}catch{}
+  inputMounted=false;
+  try{await ffmpeg.deleteDir("/input");}catch{}
+}
+async function analyzeSelectedFile(){
+  if(!engineLoaded||!selectedFile||busy||mediaInfo)return;
+  busy=true;updateControls();
+  ui.engineStatus.textContent="Analizando información del video…";
+  try{
+    const inputPath=await mountSelectedFile();
+    const {text}=await executeCaptured(["-hide_banner","-i",inputPath],null,true);
+    mediaInfo=parseMediaInfo(text);
+    if(!mediaInfo)throw new Error("No se pudo reconocer una pista de video con duración. Comprueba que el archivo no esté dañado y que el contenedor sea compatible.");
+    ui.fileMeta.textContent=formatBytes(selectedFile.size)+" · "+mediaInfo.width+"×"+mediaInfo.height+" · "+formatDuration(mediaInfo.duration);
+    ui.engineStatus.textContent="Video analizado. Listo para procesar.";
+    setMessage("Video listo. Elige una operación.");
+  }catch(error){
+    mediaInfo=null;setMessage(error.message,"error");
+  }finally{
+    await unmountInput();busy=false;updateControls();
+  }
+}
+async function ensureOutputDirectory(){
+  try{
+    const entries=await ffmpeg.listDir("/output");
+    for(const entry of entries)if(!entry.isDir){try{await ffmpeg.deleteFile("/output/"+entry.name);}catch{}}
+    try{await ffmpeg.deleteDir("/output");}catch{}
+  }catch{}
+  await ffmpeg.createDir("/output");
+}
+async function removeOutputDirectory(){
+  if(!ffmpeg)return;
+  try{
+    const entries=await ffmpeg.listDir("/output");
+    for(const entry of entries)if(!entry.isDir){try{await ffmpeg.deleteFile("/output/"+entry.name);}catch{}}
+    try{await ffmpeg.deleteDir("/output");}catch{}
+  }catch{}
+}
+async function runCompression(inputPath){
+  if(!compressionAvailable)throw new Error("La compresión H.264/AAC no está disponible en el motor cargado.");
+  const plan=bitratePlan(selectedFile.size,mediaInfo.duration,compressionPercent,mediaInfo.audio);
+  const outputPath="/output/video.mp4";
+  const args=buildCompressionArgs(inputPath,"/output/passlog",outputPath,plan,mediaInfo.audio);
+  ui.progressPanel.hidden=false;
+  setProgress(0,"Compresión · pasada 1 de 2");
+  ui.progressNote.textContent="Primera pasada: análisis del video.";
+  await executeCaptured(args.pass1,{duration:mediaInfo.duration,base:0,span:.45,label:"Compresión · pasada 1 de 2"});
+  setProgress(45,"Compresión · pasada 2 de 2");
+  ui.progressNote.textContent="Segunda pasada: generación del MP4.";
+  await executeCaptured(args.pass2,{duration:mediaInfo.duration,base:.45,span:.53,label:"Compresión · pasada 2 de 2"});
+  const {text}=await executeCaptured(["-hide_banner","-i",outputPath],null,true);
+  const resultInfo=parseMediaInfo(text);
+  if(!resultInfo)throw new Error("FFmpeg no generó un MP4 que pueda volver a leer.");
+  if(Math.abs(resultInfo.duration-mediaInfo.duration)>Math.max(1,mediaInfo.duration*.02)){
+    throw new Error("La duración del resultado difiere demasiado del original. El archivo de salida fue descartado.");
+  }
+  const entries=await ffmpeg.listDir("/output");
+  if(!entries.some(entry=>entry.name==="video.mp4"&&!entry.isDir))throw new Error("No se encontró el archivo MP4 generado.");
+  return [{path:outputPath,name:safeStem(selectedFile.name)+"_reducido_"+compressionPercent+".mp4",mime:"video/mp4",label:"Video comprimido"}];
+}
+async function runSplit(inputPath){
+  if(!splittingAvailable)throw new Error("La división no está disponible en el motor cargado.");
+  const extension=extensionOf(selectedFile.name);
+  const times=splitTimes(mediaInfo.duration,splitPartCount);
+  const pattern="/output/part-%03d."+extension;
+  ui.progressPanel.hidden=false;
+  setProgress(0,"Dividiendo video");
+  ui.progressNote.textContent="Se copian los streams principales sin recodificar. Los cortes dependen de los fotogramas clave.";
+  await executeCaptured(buildSplitArgs(inputPath,pattern,times),{duration:mediaInfo.duration,base:0,span:.95,label:"Dividiendo video"});
+  const entries=await ffmpeg.listDir("/output");
+  const names=entries.filter(entry=>!entry.isDir&&/^part-\d{3}\./i.test(entry.name)).map(entry=>entry.name).sort();
+  if(names.length!==splitPartCount){
+    throw new Error("El video permitió generar "+names.length+" de "+splitPartCount+" partes. Los fotogramas clave no permiten más cortes sin recodificar. Prueba con menos partes.");
+  }
+  const stem=safeStem(selectedFile.name);
+  return names.map((name,index)=>({
+    path:"/output/"+name,
+    name:stem+"_parte_"+String(index+1).padStart(2,"0")+"_de_"+String(splitPartCount).padStart(2,"0")+"."+extension,
+    mime:mimeForExtension(extension),
+    label:"Parte "+(index+1)+" de "+splitPartCount
+  }));
+}
+function mimeForExtension(extension){
+  return ({mp4:"video/mp4",mov:"video/quicktime",mkv:"video/x-matroska",avi:"video/x-msvideo"})[extension]||"application/octet-stream";
+}
+async function startProcessing(){
+  if(!engineLoaded||!selectedFile||busy||outputs.length)return;
+  if(!mediaInfo){await analyzeSelectedFile();if(!mediaInfo)return;}
+  busy=true;cancelled=false;
+  ui.progressPanel.hidden=false;ui.resultsPanel.hidden=true;
+  setProgress(0,"Preparando procesamiento");setMessage("");updateControls();
+  try{
+    const inputPath=await mountSelectedFile();
+    await ensureOutputDirectory();
+    outputs=mode==="compress"?await runCompression(inputPath):await runSplit(inputPath);
+    await unmountInput();
+    setProgress(100,"Proceso terminado");
+    ui.progressNote.textContent="Los resultados están en la memoria temporal del navegador. Descárgalos antes de cerrar la pestaña.";
+    ui.resultSummary.textContent=mode==="compress"
+      ?"Compresión terminada. Al descargar se calculará la reducción real del archivo."
+      :outputs.length+" partes generadas. Los cortes se realizan en fotogramas clave; las duraciones pueden variar.";
+    renderOutputs();ui.resultsPanel.hidden=false;
+    setMessage("Proceso completado. Descarga los resultados para guardarlos en el computador.","success");
+  }catch(error){
+    await unmountInput();
+    await removeOutputDirectory();
+    outputs=[];ui.resultsPanel.hidden=true;
+    if(cancelled)setMessage("Proceso cancelado. Se eliminaron los archivos temporales.");
+    else setMessage(error.message||String(error),"error");
+  }finally{
+    busy=false;updateControls();
+  }
+}
+function renderOutputs(){
+  ui.resultFiles.replaceChildren();
+  outputs.forEach((item,index)=>{
+    const row=document.createElement("div");row.className="result-file";
+    const name=document.createElement("span");name.className="name";name.textContent=item.name;
+    const button=document.createElement("button");button.className="download-button";button.type="button";button.textContent="Descargar";
+    button.addEventListener("click",()=>downloadOutput(index,button));
+    row.append(name,button);ui.resultFiles.append(row);
+  });
+}
+async function downloadOutput(index,button){
+  const item=outputs[index];
+  if(!item||!ffmpeg||busy)return;
+  button.disabled=true;button.textContent="Preparando…";
+  try{
+    const data=await ffmpeg.readFile(item.path);
+    const blob=new Blob([data],{type:item.mime});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");anchor.href=url;anchor.download=item.name;
+    document.body.append(anchor);anchor.click();anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+    const downloadedBytes=data.byteLength;
+    await ffmpeg.deleteFile(item.path);
+    if(mode==="compress"&&selectedFile&&selectedFile.size>0){
+      const reduction=(1-downloadedBytes/selectedFile.size)*100;
+      ui.resultSummary.textContent="Tamaño original: "+formatBytes(selectedFile.size)+" · Resultado: "+formatBytes(downloadedBytes)+" · Reducción real: "+reduction.toFixed(1)+"%.";
+      const range=compressionPercent===30?[25,35]:compressionPercent===52?[50,55]:[70,80];
+      if(reduction<range[0]||reduction>range[1])ui.resultSummary.textContent+=" El resultado quedó fuera del rango orientativo de "+range[0]+"–"+range[1]+"%.";
+    }
+    outputs.splice(index,1);
+    if(outputs.length===0){
+      await removeOutputDirectory();ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
+      setMessage("Descarga completada. Se liberó el espacio temporal del motor.","success");
+    }else{
+      renderOutputs();setMessage("Archivo descargado. Quedan "+outputs.length+" resultado(s) por descargar.");
+    }
+  }catch(error){
+    button.disabled=false;button.textContent="Reintentar descarga";
+    setMessage("No se pudo preparar la descarga: "+error.message,"error");
+  }finally{updateControls();}
+}
+async function clearResults(){
+  if(busy||!outputs.length)return;
+  await removeOutputDirectory();outputs=[];
+  ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
+  setMessage("Se eliminaron los resultados temporales no descargados.");
+  updateControls();
+}
+function cancelProcessing(){
+  if(!busy||!ffmpeg)return;
+  cancelled=true;ui.cancelBtn.disabled=true;ui.progressStatus.textContent="Cancelando…";
+  try{ffmpeg.terminate();}catch{}
+  ffmpeg=null;engineLoaded=false;inputMounted=false;
+  compressionAvailable=false;splittingAvailable=false;outputs=[];
+  ui.engineStatus.textContent="Motor detenido. Cárgalo nuevamente para continuar.";
+}
+
+ui.loadEngineBtn.addEventListener("click",loadEngine);
+ui.selectFileBtn.addEventListener("click",()=>ui.fileInput.click());
+ui.fileInput.addEventListener("change",event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(file)selectFile(file);
+});
+ui.removeFileBtn.addEventListener("click",removeSelectedFile);
+ui.modeTabs.forEach(button=>button.addEventListener("click",()=>setMode(button.dataset.mode)));
+ui.levelOptions.forEach(button=>button.addEventListener("click",()=>{
+  if(busy||outputs.length)return;
+  compressionPercent=Number(button.dataset.percent);
+  ui.levelOptions.forEach(option=>option.classList.toggle("selected",option===button));
+  updateEstimate();
+}));
+ui.splitParts.addEventListener("change",()=>{splitPartCount=Number(ui.splitParts.value);updateEstimate();});
+ui.startBtn.addEventListener("click",startProcessing);
+ui.cancelBtn.addEventListener("click",cancelProcessing);
+ui.clearResultsBtn.addEventListener("click",clearResults);
+ui.dropzone.addEventListener("click",event=>{
+  if(event.target===ui.dropzone||event.target===ui.dropTitle||event.target===ui.dropHint)ui.fileInput.click();
+});
+ui.dropzone.addEventListener("dragover",event=>{event.preventDefault();ui.dropzone.classList.add("dragover");});
+ui.dropzone.addEventListener("dragleave",()=>ui.dropzone.classList.remove("dragover"));
+ui.dropzone.addEventListener("drop",event=>{
+  event.preventDefault();ui.dropzone.classList.remove("dragover");
+  const file=event.dataTransfer&&event.dataTransfer.files[0];if(file)selectFile(file);
+});
+
+if(location.protocol==="file:"){
+  ui.engineStatus.textContent="Debes iniciar el servidor local incluido en el paquete.";
+  ui.loadEngineBtn.disabled=true;
+  setMessage("Ejecuta start-video-ligero.cmd. No abras el HTML directamente, porque el navegador restringe los Web Workers en archivos locales.","error");
+}else{
+  ui.engineStatus.textContent="Motor incluido. No requiere conexión a Internet después de extraer el paquete.";
+}
+updateControls();

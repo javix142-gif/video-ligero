@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a43">
+  <meta name="description" content="Comprime y divide videos localmente con Video Ligero.">
+  <title>Video Ligero — HTML</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">VL</div>
+      <div>
+        <p class="eyebrow">PROCESAMIENTO LOCAL</p>
+        <h1>Video Ligero</h1>
+        <p class="subtitle">Comprime o divide videos sin subirlos a Internet.</p>
+      </div>
+      <div class="local-badge"><span class="dot"></span> Tus archivos permanecen en este equipo</div>
+    </header>
+
+    <main>
+      <section class="engine-card">
+        <div class="engine-copy">
+          <span class="step-number">01</span>
+          <div>
+            <h2>Motor de video</h2>
+            <p id="engineStatus">El motor WebAssembly está incluido en este paquete. Cárgalo para comenzar.</p>
+          </div>
+        </div>
+        <button id="loadEngineBtn" class="button button-secondary">Cargar motor (aprox. 31 MB)</button>
+      </section>
+
+      <section class="workspace card">
+        <div class="section-heading">
+          <div><span class="step-number">02</span><h2>Seleccionar video</h2></div>
+          <span class="small-muted">MP4 · MOV · MKV · AVI</span>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <input id="fileInput" type="file" accept=".mp4,.mov,.mkv,.avi,video/mp4,video/quicktime,video/x-matroska,video/x-msvideo" hidden>
+          <div class="upload-icon">↑</div>
+          <strong id="dropTitle">Arrastra un video aquí</strong>
+          <p id="dropHint">o selecciónalo desde el computador</p>
+          <button id="selectFileBtn" class="button button-secondary" type="button">Seleccionar video</button>
+        </div>
+
+        <div id="fileInfo" class="file-info" hidden>
+          <div class="file-symbol">VID</div>
+          <div class="file-details"><strong id="fileName">—</strong><span id="fileMeta">—</span></div>
+          <button id="removeFileBtn" class="icon-button" title="Quitar video" aria-label="Quitar video">×</button>
+        </div>
+        <p id="fileWarning" class="inline-warning" hidden></p>
+
+        <div class="section-heading operation-heading">
+          <div><span class="step-number">03</span><h2>Elegir operación</h2></div>
+        </div>
+        <div class="mode-tabs" role="tablist" aria-label="Tipo de operación">
+          <button class="mode-tab active" data-mode="compress" role="tab" aria-selected="true">Comprimir</button>
+          <button class="mode-tab" data-mode="split" role="tab" aria-selected="false">Dividir</button>
+        </div>
+
+        <div id="compressPanel" class="option-panel">
+          <p class="panel-label">Reducción aproximada del tamaño original</p>
+          <div class="option-grid">
+            <button class="level-option" data-percent="30"><strong>30%</strong><span>Suave</span><small>25–35% esperado</small></button>
+            <button class="level-option selected" data-percent="52"><strong>52%</strong><span>Media</span><small>50–55% esperado</small></button>
+            <button class="level-option" data-percent="75"><strong>75%</strong><span>Alta</span><small>70–80% esperado</small></button>
+          </div>
+          <p class="helper-text">La reducción final depende de la resolución, duración y compresión del video original. La salida será MP4 (H.264/AAC).</p>
+        </div>
+
+        <div id="splitPanel" class="option-panel" hidden>
+          <label class="panel-label" for="splitParts">Cantidad de partes</label>
+          <div class="split-picker">
+            <select id="splitParts">
+              <option value="2">2 partes</option><option value="3">3 partes</option><option value="4">4 partes</option><option value="5">5 partes</option>
+            </select>
+            <p class="helper-text">Se intenta dividir en duraciones proporcionales, sin recodificar. Los cortes reales dependen de los fotogramas clave del video.</p>
+          </div>
+        </div>
+
+        <div class="estimate-row"><span id="estimateLabel">Selecciona un video para ver la estimación.</span><span id="estimateValue"></span></div>
+        <div class="action-row">
+          <button id="startBtn" class="button button-primary" disabled>Procesar video</button>
+          <button id="cancelBtn" class="button button-danger" hidden>Cancelar proceso</button>
+        </div>
+
+        <div id="progressPanel" class="progress-panel" hidden>
+          <div class="progress-topline"><strong id="progressStatus">Preparando…</strong><span id="progressPercent">0%</span></div>
+          <progress id="progressBar" max="100" value="0"></progress>
+          <p id="progressNote" class="small-muted">No cierres esta pestaña mientras se procesa el video.</p>
+        </div>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+
+        <section id="resultsPanel" class="results-panel" hidden>
+          <div class="results-heading">
+            <div><span class="step-number">04</span><h2>Resultados</h2></div>
+            <button id="clearResultsBtn" class="text-button">Liberar espacio temporal</button>
+          </div>
+          <p id="resultSummary" class="result-summary"></p>
+          <div id="resultFiles" class="result-files"></div>
+        </section>
+      </section>
+
+      <section class="notice-card">
+        <h2>Antes de procesar</h2>
+        <ul>
+          <li>Los videos se procesan localmente; no se envían a un servidor.</li>
+          <li>Esta versión HTML limita los archivos a 1 GB. Se recomienda trabajar con videos de hasta 500 MB y disponer de RAM libre.</li>
+          <li>El motor WebAssembly tiene límites de memoria del navegador. No sirve para videos de 10 GB; para esos archivos se necesita la versión nativa de escritorio.</li>
+          <li>En la división, los cortes pueden variar por los fotogramas clave. Si el video no permite obtener todas las partes solicitadas, se informará el problema.</li>
+        </ul>
+      </section>
+    </main>
+    <footer>Video Ligero HTML 0.1.0 · Motor FFmpeg WebAssembly · Procesamiento local</footer>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
