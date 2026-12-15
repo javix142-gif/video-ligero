@@ -68,6 +68,11 @@ No fue posible recuperar egui/eframe, rfd, serde_json y tempfile desde crates.io
 
 ## Instalador MSI por usuario — validación automatizada
 
-El workflow ahora genera un MSI con WiX Toolset 5.0.2 y ejecuta una prueba de instalación silenciosa, comprobación de los archivos instalados, arranque de la aplicación y desinstalación. El instalador usa el ámbito per-user y la ruta `%LOCALAPPDATA%\Programs\Video Ligero`, por lo que no requiere elevación por diseño. El resultado y sus hashes se publican como un artefacto independiente.
+**Resultado: PASS.** Ejecución: [49635097253](https://github.com/javix142-gif/video-ligero/actions/runs/49635097253). WiX Toolset 5.0.2 generó el MSI y el runner Windows completó la instalación silenciosa per-user, comprobó los archivos instalados y FFmpeg, ejecutó `VideoLigero.exe --smoke-test` y desinstaló el producto, comprobando que el EXE ya no permanecía en la carpeta. La instalación se dirige a `%LOCALAPPDATA%\\Programs\\Video Ligero` y está diseñada para no requerir elevación.
+
+- MSI: `VideoLigero_0.1.0_x64.msi`, 70,270,976 bytes.
+- SHA-256 del MSI: `34b97bf5c6edb900e80aa5f598c54825289b1438648689407641e605c8001f1e`.
+- Artefacto de Actions: `16924872345`; SHA-256 del ZIP: `3a3e86e467e5343482c2549ddb88816b4fc608e447b784dc98e260670e4a4ef7`.
+- El MSI no está firmado con un certificado de una autoridad de confianza y contiene el mismo EXE que el ZIP portable.
 
 **Limitación de seguridad:** el MSI no está firmado con un certificado de una autoridad de confianza y contiene el mismo ejecutable PE que el ZIP portable. No se garantiza que Defender, SmartScreen ni las políticas corporativas permitan su descarga, instalación o ejecución. El cambio de contenedor no es un mecanismo para evitar detecciones.
