@@ -8,7 +8,7 @@ Versión 0.1.0. Motor Rust sin crates externos; interfaz Win32 nativa para Windo
 - Windows: 8 pruebas automatizadas aprobadas; 1 prueba de archivo lógico de 10 GB omitida por espacio de disco.
 - Windows: prueba automatizada de arranque de la interfaz aprobada.
 - ZIP portable Windows generado y verificado; SHA-256: `9363d5f1e49978dea66171cc4519ddc20e8c5f871454ffe1074a39b75a597250`.
-- Se añadió un instalador MSI por usuario con WiX 5.0.2. Su instalación, arranque y desinstalación se validan en GitHub Actions; resultado de esa validación pendiente de la siguiente ejecución.
+- Instalador MSI per-user construido y probado en GitHub Actions (run 49635097253): instalación silenciosa, verificación de archivos/FFmpeg, arranque `--smoke-test` y desinstalación, todo PASS. MSI SHA-256: `34b97bf5c6edb900e80aa5f598c54825289b1438648689407641e605c8001f1e`.
 
 ## Distribución
 - ZIP portable: `Video_Ligero_0.1.0_Windows_x64.zip`.
