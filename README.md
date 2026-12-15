@@ -46,14 +46,3 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
-
-
-### Estado vigente de publicación (15-12-2026)
-
-**Publicado:** https://javix142-gif.github.io/video-ligero/
-
-GitHub Pages quedó habilitado con fuente **GitHub Actions** y el workflow Publish Video Ligero HTML terminó correctamente. Ejecución: https://github.com/javix142-gif/video-ligero/actions/runs/49649931565 . Build, 8 pruebas unitarias, configuración de Pages, artefacto y despliegue: PASS.
-
-Abre la dirección HTTPS en Edge o Chrome; no ejecutes scripts ni instales programas. En la primera visita, pulsa **Cargar motor** para descargar el núcleo FFmpeg WebAssembly. Los videos seleccionados se procesan en el navegador y no se envían a GitHub.
-
-Límite de esta versión HTML: 1 GB por archivo (recomendado hasta 500 MB). Para videos mayores, utiliza la versión nativa en un equipo donde esté permitido instalar/ejecutar sus dependencias.
