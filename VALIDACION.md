@@ -149,7 +149,7 @@ La apertura HTTP directa no pudo comprobarse desde el entorno de esta sesión po
 |---|---|
 | Pruebas unitarias Node | PASS |
 | Build Vite + FFmpeg core ESM | PASS |
-| Fixture MP4 disperso, tamaño lógico 3.000.000.000 bytes | PASS |
+| Fixture MP4 disperso, tamaño lógico 3.221.225.472 bytes | PASS |
 | Carga del motor en Chromium | PASS |
 | Selección y análisis del MP4 de 3 GB mediante WORKERFS | PASS |
 | División en dos partes | PASS |
@@ -159,6 +159,6 @@ La apertura HTTP directa no pudo comprobarse desde el entorno de esta sesión po
 
 **Alcance y limitaciones de la prueba:** la fixture es un MP4 válido con una pista de video corta y un átomo free extendido que lleva el tamaño lógico del archivo a 3 GB mediante almacenamiento disperso. La prueba demuestra que Chromium, WORKERFS y el motor FFmpeg pueden abrir, analizar y procesar un archivo cuyo tamaño lógico supera 2 GB. No representa 3 GB de datos de video codificados, no mide lectura secuencial sostenida de 3 GB y no garantiza idéntico rendimiento en todos los equipos.
 
-La entrada HTML queda limitada a 3.000.000.000 bytes (3 GB decimal); se recomienda hasta 1 GB. La división genera y descarga una parte a la vez para limitar memoria. La compresión mantiene un archivo de salida único: en una entrada real de 3 GB, la reducción suave del 30% puede producir un resultado cercano a 2,1 GB y necesitar memoria adicional al preparar la descarga. Si el navegador no dispone de suficiente RAM, probar 52%/75% o dividir.
+La entrada HTML queda limitada a 3.221.225.472 bytes (3 GiB; 3.22 GB decimal); se recomienda hasta 1 GB. La división genera y descarga una parte a la vez para limitar memoria. La compresión mantiene un archivo de salida único: en una entrada real de 3 GB, la reducción suave del 30% puede producir un resultado cercano a 2,1 GB y necesitar memoria adicional al preparar la descarga. Si el navegador no dispone de suficiente RAM, probar 52%/75% o dividir.
 
 **Publicación vigente:** https://javix142-gif.github.io/video-ligero/
