@@ -53,7 +53,7 @@ try {
   await page.waitForFunction(() => document.getElementById("engineStatus").textContent.includes("Video analizado"), null, { timeout: 180_000 });
 
   const fileMeta = await page.locator("#fileMeta").textContent();
-  assert.match(fileMeta, /3\.00 GB/);
+  assert.match(fileMeta, /3\.22 GB/);
   assert.match(await page.locator("#fileName").textContent(), /video-3gb\.mp4/i);
 
   await page.locator('.mode-tab[data-mode="split"]').click();
