@@ -1,2 +1,2 @@
 import { defineConfig } from "vite";
-export default defineConfig({base:"./",build:{target:"es2022",sourcemap:false,emptyOutDir:true}});
+export default defineConfig({base:"./",optimizeDeps:{exclude:["@ffmpeg/ffmpeg"]},build:{target:"es2022",sourcemap:false,emptyOutDir:true}});
