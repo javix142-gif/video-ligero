@@ -375,7 +375,7 @@ async function downloadOutput(index,button){
     outputs.splice(index,1);
     if(outputs.length===0){
       if(mode==="split")await unmountInput();
-      await removeOutputDirectory();ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
+      await removeOutputDirectory();ui.resultFiles.replaceChildren();ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
       setMessage("Descarga completada. Se liberó el espacio temporal del motor.","success");
     }else{
       renderOutputs();
@@ -397,7 +397,7 @@ async function downloadOutput(index,button){
 async function clearResults(){
   if(busy||!outputs.length)return;
   await unmountInput();
-  await removeOutputDirectory();outputs=[];
+  await removeOutputDirectory();outputs=[];ui.resultFiles.replaceChildren();
   ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
   setMessage("Se eliminaron los resultados temporales no descargados.");
   updateControls();
