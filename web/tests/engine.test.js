@@ -34,7 +34,7 @@ test("parses progress output and sanitizes filenames",()=>{
   assert.equal(safeStem("mi:video?.mp4"),"mi_video_");
   assert.equal(formatBytes(1_000_000),"1.0 MB");
   assert.equal(formatDuration(3661),"01:01:01");
-  assert.equal(MAX_INPUT_BYTES,3_000_000_000);
+  assert.equal(MAX_INPUT_BYTES,3_221_225_472);
   assert.equal(RECOMMENDED_INPUT_BYTES,1_000_000_000);
 });
 test("builds safe two-pass H.264 and AAC commands",()=>{
