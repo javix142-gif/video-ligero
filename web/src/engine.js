@@ -1,4 +1,4 @@
-export const MAX_INPUT_BYTES=3_000_000_000;
+export const MAX_INPUT_BYTES=3_221_225_472;
 export const RECOMMENDED_INPUT_BYTES=1_000_000_000;
 export const SUPPORTED_EXTENSIONS=["mp4","mov","mkv","avi"];
 export const COMPRESSION_LEVELS=[30,52,75];
