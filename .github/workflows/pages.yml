@@ -39,9 +39,27 @@ jobs:
         working-directory: web
         run: npm test
 
+      - name: Instalar FFmpeg y Playwright Chromium
+        working-directory: web
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Crear MP4 disperso de 3 GB
+        working-directory: web
+        run: |
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=160x120:r=1 -t 120 -c:v libx264 -preset ultrafast -g 10 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart /tmp/video-base.mp4
+          node scripts/create-large-fixture.mjs /tmp/video-base.mp4 /tmp/video-3gb.mp4 3000000000
+
       - name: Compilar aplicación
         working-directory: web
         run: npm run build
+
+      - name: Probar carga, división y compresión de 3 GB en Chromium
+        working-directory: web
+        run: npm run test:large-file -- /tmp/video-3gb.mp4
 
       - name: Preparar sitio estático
         run: |
