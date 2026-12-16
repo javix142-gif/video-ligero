@@ -1,5 +1,5 @@
-export const MAX_INPUT_BYTES=1_000_000_000;
-export const RECOMMENDED_INPUT_BYTES=512_000_000;
+export const MAX_INPUT_BYTES=3_000_000_000;
+export const RECOMMENDED_INPUT_BYTES=1_000_000_000;
 export const SUPPORTED_EXTENSIONS=["mp4","mov","mkv","avi"];
 export const COMPRESSION_LEVELS=[30,52,75];
 
@@ -44,6 +44,19 @@ export function bitratePlan(originalBytes,duration,percent,hasAudio){
 export function splitTimes(duration,parts){
   if(!Number.isFinite(duration)||duration<=0||!Number.isInteger(parts)||parts<2||parts>5)throw new Error("Selecciona entre 2 y 5 partes y un video con duración válida.");
   return Array.from({length:parts-1},(_,index)=>(duration*(index+1)/parts).toFixed(6)).join(",");
+}
+
+export function splitRanges(duration,parts){
+  if(!Number.isFinite(duration)||duration<=0||!Number.isInteger(parts)||parts<2||parts>5)throw new Error("Selecciona entre 2 y 5 partes y un video con duración válida.");
+  return Array.from({length:parts},(_,index)=>{
+    const start=duration*index/parts;
+    const end=duration*(index+1)/parts;
+    return {start,duration:end-start};
+  });
+}
+export function buildSplitPartArgs(inputPath,outputPath,start,duration){
+  if(!Number.isFinite(start)||start<0||!Number.isFinite(duration)||duration<=0)throw new Error("Intervalo de división inválido.");
+  return ["-hide_banner","-y","-ss",start.toFixed(6),"-i",inputPath,"-t",duration.toFixed(6),"-map","0:v:0","-map","0:a:0?","-c","copy","-avoid_negative_ts","make_zero","-progress","pipe:1","-nostats",outputPath];
 }
 export function safeStem(fileName){
   const withoutExtension=String(fileName).replace(/\.[^.]*$/,"");
