@@ -69,8 +69,19 @@ try {
     ]);
     assert.equal(await download.failure(), null);
     assert.match(download.suggestedFilename(), /_parte_/);
-    await page.waitForFunction(expected => document.querySelectorAll("#resultFiles .download-button").length === expected,
-      remaining, { timeout: 120_000 });
+    try {
+      await page.waitForFunction(expected => document.querySelectorAll("#resultFiles .download-button").length === expected,
+        remaining, { timeout: 30_000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        count: document.querySelectorAll("#resultFiles .download-button").length,
+        buttons: [...document.querySelectorAll("#resultFiles .download-button")].map(button => ({ text: button.textContent, disabled: button.disabled })),
+        summary: document.getElementById("resultSummary").textContent,
+        message: document.getElementById("message").textContent,
+        progress: document.getElementById("progressStatus").textContent
+      }));
+      throw new Error("La interfaz no avanzó después de descargar una parte: "+JSON.stringify(state)+" Consola: "+consoleErrors.join(" | ")+" Errores: "+pageErrors.join(" | "));
+    }
   }
 
   await page.locator('.mode-tab[data-mode="compress"]').click();
