@@ -1,8 +1,8 @@
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
-  MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildSplitArgs,
+  MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildSplitPartArgs,
   extensionOf, formatBytes, formatDuration, isSupportedFile, parseMediaInfo,
-  parseProgressMessage, safeStem, splitTimes, targetBytes
+  parseProgressMessage, safeStem, splitRanges, targetBytes
 } from "./engine.js";
 import "./style.css";
 
@@ -55,6 +55,7 @@ function updateControls(){
   if(busy)ui.cancelBtn.disabled=false;
   ui.startBtn.hidden=busy;
   ui.clearResultsBtn.disabled=busy;
+  ui.resultFiles.querySelectorAll("button").forEach(button=>{button.disabled=busy;});
   ui.resultsPanel.hidden=outputs.length===0;
   updateEstimate();
 }
@@ -108,7 +109,7 @@ function selectFile(file){
     return;
   }
   if(file.size>MAX_INPUT_BYTES){
-    setMessage("Este archivo pesa "+formatBytes(file.size)+". La versión HTML admite hasta 1 GB por los límites de memoria de WebAssembly. Para videos de 10 GB se necesita la versión nativa.","error");
+    setMessage("Este archivo pesa "+formatBytes(file.size)+". La versión HTML admite hasta 3 GB por archivo.","error");
     return;
   }
   selectedFile=file;
@@ -118,7 +119,9 @@ function selectFile(file){
   ui.fileName.textContent=file.name;
   ui.fileMeta.textContent=formatBytes(file.size)+" · "+extensionOf(file.name).toUpperCase();
   ui.fileWarning.hidden=file.size<=RECOMMENDED_INPUT_BYTES;
-  ui.fileWarning.textContent="Archivo grande para un navegador. Se recomienda trabajar con videos de hasta "+formatBytes(RECOMMENDED_INPUT_BYTES)+" y cerrar otras pestañas para reducir el riesgo de falta de memoria.";
+  ui.fileWarning.textContent=file.size>2_000_000_000
+    ?"Archivo de gran tamaño. Se leerá directamente desde el archivo original mediante WORKERFS, sin copiarlo completo a la memoria del motor. Cierra otras pestañas y asegúrate de tener espacio y RAM disponibles. La compresión suave puede producir una salida cercana a 2,1 GB; si falla la descarga, prueba una reducción mayor."
+    :"Archivo grande para un navegador. Se recomienda trabajar con videos de hasta "+formatBytes(RECOMMENDED_INPUT_BYTES)+" y cerrar otras pestañas para reducir el riesgo de falta de memoria.";
   setMessage("Video seleccionado. Carga el motor y analiza el archivo para continuar.");
   updateControls();
   if(engineLoaded)analyzeSelectedFile();
@@ -276,20 +279,14 @@ async function runCompression(inputPath){
 async function runSplit(inputPath){
   if(!splittingAvailable)throw new Error("La división no está disponible en el motor cargado.");
   const extension=extensionOf(selectedFile.name);
-  const times=splitTimes(mediaInfo.duration,splitPartCount);
-  const pattern="/output/part-%03d."+extension;
-  ui.progressPanel.hidden=false;
-  setProgress(0,"Dividiendo video");
-  ui.progressNote.textContent="Se copian los streams principales sin recodificar. Los cortes dependen de los fotogramas clave.";
-  await executeCaptured(buildSplitArgs(inputPath,pattern,times),{duration:mediaInfo.duration,base:0,span:.95,label:"Dividiendo video"});
-  const entries=await ffmpeg.listDir("/output");
-  const names=entries.filter(entry=>!entry.isDir&&/^part-\d{3}\./i.test(entry.name)).map(entry=>entry.name).sort();
-  if(names.length!==splitPartCount){
-    throw new Error("El video permitió generar "+names.length+" de "+splitPartCount+" partes. Los fotogramas clave no permiten más cortes sin recodificar. Prueba con menos partes.");
-  }
+  const ranges=splitRanges(mediaInfo.duration,splitPartCount);
   const stem=safeStem(selectedFile.name);
-  return names.map((name,index)=>({
-    path:"/output/"+name,
+  ui.progressPanel.hidden=false;
+  setProgress(100,"Partes listas para descargar");
+  ui.progressNote.textContent="Cada parte se generará y descargará por separado para mantener bajo el uso de memoria.";
+  return ranges.map((range,index)=>({
+    path:null,pending:true,inputPath,start:range.start,duration:range.duration,
+    partNumber:index+1,partCount:splitPartCount,
     name:stem+"_parte_"+String(index+1).padStart(2,"0")+"_de_"+String(splitPartCount).padStart(2,"0")+"."+extension,
     mime:mimeForExtension(extension),
     label:"Parte "+(index+1)+" de "+splitPartCount
@@ -307,13 +304,16 @@ async function startProcessing(){
   try{
     const inputPath=await mountSelectedFile();
     await ensureOutputDirectory();
-    outputs=mode==="compress"?await runCompression(inputPath):await runSplit(inputPath);
-    await unmountInput();
-    setProgress(100,"Proceso terminado");
-    ui.progressNote.textContent="Los resultados están en la memoria temporal del navegador. Descárgalos antes de cerrar la pestaña.";
-    ui.resultSummary.textContent=mode==="compress"
-      ?"Compresión terminada. Al descargar se calculará la reducción real del archivo."
-      :outputs.length+" partes generadas. Los cortes se realizan en fotogramas clave; las duraciones pueden variar.";
+    if(mode==="compress"){
+      outputs=await runCompression(inputPath);
+      await unmountInput();
+      setProgress(100,"Proceso terminado");
+      ui.progressNote.textContent="El resultado está en la memoria temporal del navegador. Descárgalo antes de cerrar la pestaña.";
+      ui.resultSummary.textContent="Compresión terminada. Al descargar se calculará la reducción real del archivo.";
+    }else{
+      outputs=await runSplit(inputPath);
+      ui.resultSummary.textContent=outputs.length+" partes preparadas. Genera y descarga cada una por separado; los cortes dependen de los fotogramas clave.";
+    }
     renderOutputs();ui.resultsPanel.hidden=false;
     setMessage("Proceso completado. Descarga los resultados para guardarlos en el computador.","success");
   }catch(error){
@@ -331,7 +331,7 @@ function renderOutputs(){
   outputs.forEach((item,index)=>{
     const row=document.createElement("div");row.className="result-file";
     const name=document.createElement("span");name.className="name";name.textContent=item.name;
-    const button=document.createElement("button");button.className="download-button";button.type="button";button.textContent="Descargar";
+    const button=document.createElement("button");button.className="download-button";button.type="button";button.textContent=item.pending?"Generar y descargar":"Descargar";
     button.addEventListener("click",()=>downloadOutput(index,button));
     row.append(name,button);ui.resultFiles.append(row);
   });
@@ -339,16 +339,33 @@ function renderOutputs(){
 async function downloadOutput(index,button){
   const item=outputs[index];
   if(!item||!ffmpeg||busy)return;
-  button.disabled=true;button.textContent="Preparando…";
+  busy=true;button.disabled=true;button.textContent=item.pending?"Generando…":"Preparando…";
+  updateControls();
+  let outputPath=item.path;
   try{
-    const data=await ffmpeg.readFile(item.path);
+    if(item.pending){
+      const extension=extensionOf(selectedFile.name);
+      outputPath="/output/part-"+String(item.partNumber).padStart(3,"0")+"."+extension;
+      const args=buildSplitPartArgs(item.inputPath,outputPath,item.start,item.duration);
+      const label="Generando parte "+item.partNumber+" de "+item.partCount;
+      ui.progressPanel.hidden=false;
+      setProgress(0,label);
+      ui.progressNote.textContent="Se procesa una parte a la vez. No cierres esta pestaña hasta terminar las descargas.";
+      await executeCaptured(args,{duration:item.duration,base:0,span:.95,label});
+      const entries=await ffmpeg.listDir("/output");
+      if(!entries.some(entry=>!entry.isDir&&entry.name===outputPath.split("/").pop())){
+        throw new Error("FFmpeg no generó la parte solicitada. Puede que los fotogramas clave no permitan ese corte.");
+      }
+    }
+    let data=await ffmpeg.readFile(outputPath);
+    const downloadedBytes=data.byteLength;
     const blob=new Blob([data],{type:item.mime});
+    data=null;
     const url=URL.createObjectURL(blob);
     const anchor=document.createElement("a");anchor.href=url;anchor.download=item.name;
     document.body.append(anchor);anchor.click();anchor.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),15000);
-    const downloadedBytes=data.byteLength;
-    await ffmpeg.deleteFile(item.path);
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    await ffmpeg.deleteFile(outputPath);
     if(mode==="compress"&&selectedFile&&selectedFile.size>0){
       const reduction=(1-downloadedBytes/selectedFile.size)*100;
       ui.resultSummary.textContent="Tamaño original: "+formatBytes(selectedFile.size)+" · Resultado: "+formatBytes(downloadedBytes)+" · Reducción real: "+reduction.toFixed(1)+"%.";
@@ -357,18 +374,29 @@ async function downloadOutput(index,button){
     }
     outputs.splice(index,1);
     if(outputs.length===0){
+      if(mode==="split")await unmountInput();
       await removeOutputDirectory();ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
       setMessage("Descarga completada. Se liberó el espacio temporal del motor.","success");
     }else{
-      renderOutputs();setMessage("Archivo descargado. Quedan "+outputs.length+" resultado(s) por descargar.");
+      renderOutputs();
+      if(mode==="split"){
+        ui.resultSummary.textContent="Parte "+item.partNumber+" descargada. Genera la siguiente parte para continuar.";
+        setMessage("Parte descargada. Quedan "+outputs.length+" parte(s) por generar.","success");
+      }else{
+        setMessage("Archivo descargado. Quedan "+outputs.length+" resultado(s) por descargar.");
+      }
     }
   }catch(error){
-    button.disabled=false;button.textContent="Reintentar descarga";
+    if(item.pending&&outputPath){try{await ffmpeg?.deleteFile(outputPath);}catch{}}
+    button.disabled=false;button.textContent=item.pending?"Reintentar parte":"Reintentar descarga";
     setMessage("No se pudo preparar la descarga: "+error.message,"error");
-  }finally{updateControls();}
+  }finally{
+    busy=false;updateControls();
+  }
 }
 async function clearResults(){
   if(busy||!outputs.length)return;
+  await unmountInput();
   await removeOutputDirectory();outputs=[];
   ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
   setMessage("Se eliminaron los resultados temporales no descargados.");
