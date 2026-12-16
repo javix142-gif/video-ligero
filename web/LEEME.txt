@@ -25,7 +25,7 @@ LÍMITES IMPORTANTES
 - La entrada se monta con WORKERFS para leer el archivo original por rangos sin copiarlo completo a la memoria del motor.
 - La división genera y descarga cada parte de forma secuencial para limitar el uso de memoria.
 - La compresión produce un único MP4; una salida grande puede requerir RAM adicional al descargarla. La reducción suave de un video de 3 GB puede generar cerca de 2,1 GB.
-- No admite videos superiores a 3 GB.
+- No admite videos superiores a 3 GiB (3,22 GB decimales).
 - La división copia los streams y corta en fotogramas clave; la duración de cada parte puede variar.
 - La compresión es aproximada; al descargar se muestra el porcentaje real obtenido.
 
