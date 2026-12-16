@@ -17,13 +17,13 @@ Versión 0.1.0. Repositorio: javix142-gif/video-ligero.
 - Entrada por WORKERFS; no se copia el archivo completo a MEMFS.
 - División genera y descarga cada parte de forma secuencial, eliminando el temporal antes de continuar.
 - Compresión mantiene un archivo MP4 único; las salidas grandes pueden requerir RAM adicional.
-- Build, pruebas unitarias y prueba E2E en Chromium de MP4 lógico de 3 GB: PASS, run 49814021615.
+- Build, pruebas unitarias y prueba E2E en Chromium de MP4 lógico de 3 GB: PASS, run 49815465506.
 - GitHub Pages publicado y actualizado: https://javix142-gif.github.io/video-ligero/
 - ZIP local 0.2.0 también generado por el workflow HTML; no contiene EXE ni MSI.
 
 ## Límites y pendientes
 - HTML acepta hasta 3.221.225.472 bytes (3 GiB; 3.22 GB decimal) mediante WORKERFS; se recomienda hasta 1 GB. El navegador, RAM, códec y espacio temporal pueden imponer límites inferiores.
-- Prueba E2E en Chromium: carga, análisis, división 2 partes, descargas secuenciales y compresión 75% sobre un MP4 disperso de tamaño lógico 3 GB: PASS. La fixture tiene una pista real y un átomo free disperso; valida tamaño lógico y offsets superiores a 2 GB, no 3 GB de datos de video codificados ni rendimiento sostenido.
+- Prueba E2E en Chromium: carga, análisis, división 2 partes, descargas secuenciales y compresión 75% sobre un MP4 disperso de tamaño lógico 3 GiB: PASS. La fixture tiene una pista real y un átomo free disperso; valida tamaño lógico y offsets superiores a 2 GB, no 3 GiB de datos de video codificados ni rendimiento sostenido.
 - La compresión suave de un archivo real de 3 GB puede producir salida cercana a 2,1 GB y exigir memoria temporal elevada. Si falla por memoria, probar 52%/75% o dividir.
 - No se ha realizado una sesión manual completa de la GUI nativa en un equipo Windows físico.
 - La compresión y los tamaños son aproximados; los cortes de división dependen de los fotogramas clave.
@@ -51,7 +51,7 @@ Ver README.md y VALIDACION.md para uso, evidencia y limitaciones.
 
 
 ## HTML 0.2.0 — validación de 3 GB y despliegue actualizado
-- Workflow: https://github.com/javix142-gif/video-ligero/actions/runs/49814021615
+- Workflow: https://github.com/javix142-gif/video-ligero/actions/runs/49815465506
 - Build Vite, pruebas unitarias, FFmpeg WebAssembly ESM, Chromium E2E y deploy Pages: PASS.
 - E2E comprobó carga del motor, análisis de MP4 de tamaño lógico 3 GB, división en dos archivos descargados secuencialmente y compresión 75% con descarga.
 - La prueba usa MP4 disperso (3.221.225.472 bytes) con pista de video pequeña y un átomo free extendido. No representa 3 GB de datos de video codificados ni mide el rendimiento de un archivo real de ese peso.
