@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MAX_INPUT_BYTES,bitratePlan,buildCompressionArgs,buildSplitArgs,extensionOf,formatBytes,formatDuration,isSupportedFile,parseMediaInfo,parseProgressMessage,safeStem,splitTimes,targetBytes} from "../src/engine.js";
+import {MAX_INPUT_BYTES,RECOMMENDED_INPUT_BYTES,bitratePlan,buildCompressionArgs,buildSplitArgs,buildSplitPartArgs,extensionOf,formatBytes,formatDuration,isSupportedFile,parseMediaInfo,parseProgressMessage,safeStem,splitRanges,splitTimes,targetBytes} from "../src/engine.js";
 
 test("recognizes the four supported containers",()=>{
   for(const name of ["clip.mp4","clip.MOV","clip.mkv","clip.avi"])assert.equal(isSupportedFile(name),true);
@@ -34,7 +34,8 @@ test("parses progress output and sanitizes filenames",()=>{
   assert.equal(safeStem("mi:video?.mp4"),"mi_video_");
   assert.equal(formatBytes(1_000_000),"1.0 MB");
   assert.equal(formatDuration(3661),"01:01:01");
-  assert.equal(MAX_INPUT_BYTES,1_000_000_000);
+  assert.equal(MAX_INPUT_BYTES,3_000_000_000);
+  assert.equal(RECOMMENDED_INPUT_BYTES,1_000_000_000);
 });
 test("builds safe two-pass H.264 and AAC commands",()=>{
   const plan=bitratePlan(100_000_000,120,30,true);
@@ -43,6 +44,18 @@ test("builds safe two-pass H.264 and AAC commands",()=>{
   assert.ok(args.pass1.includes("/dev/null"));
   assert.ok(args.pass2.includes("aac"));
   assert.ok(args.pass2.includes("/output/out.mp4"));
+});
+test("creates proportional split ranges and one-at-a-time stream-copy commands",()=>{
+  assert.deepEqual(splitRanges(100,4),[
+    {start:0,duration:25},{start:25,duration:25},{start:50,duration:25},{start:75,duration:25}
+  ]);
+  const args=buildSplitPartArgs("/input/input.mp4","/output/part-001.mp4",25,25);
+  assert.ok(args.includes("-ss"));
+  assert.ok(args.includes("-t"));
+  assert.ok(args.includes("copy"));
+  assert.ok(args.includes("/output/part-001.mp4"));
+  assert.throws(()=>splitRanges(0,2));
+  assert.throws(()=>buildSplitPartArgs("/input/a.mp4","/output/a.mp4",-1,2));
 });
 test("builds proportional split command with stream copy",()=>{
   const args=buildSplitArgs("/input/input.mkv","/output/part-%03d.mkv","20.000000,40.000000");
