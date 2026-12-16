@@ -51,7 +51,7 @@ jobs:
         working-directory: web
         run: |
           ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=160x120:r=1 -t 120 -c:v libx264 -preset ultrafast -g 10 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart /tmp/video-base.mp4
-          node scripts/create-large-fixture.mjs /tmp/video-base.mp4 /tmp/video-3gb.mp4 3000000000
+          node scripts/create-large-fixture.mjs /tmp/video-base.mp4 /tmp/video-3gb.mp4 3221225472
 
       - name: Compilar aplicación
         working-directory: web
