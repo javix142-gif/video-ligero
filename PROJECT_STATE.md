@@ -47,7 +47,7 @@ Ver README.md y VALIDACION.md para uso, evidencia y limitaciones.
 - Build, 8/8 pruebas unitarias, configuración de Pages, artefacto y deploy: PASS.
 - URL publicada por GitHub Actions: https://javix142-gif.github.io/video-ligero/
 - El navegador no sube el video seleccionado; el sitio entrega la app y el motor WebAssembly.
-- Límite de entrada de la app HTML: 1 GB; recomendado hasta 500 MB. No admite el objetivo original de 10 GB.
+- Límite de entrada de la app HTML: 3 GiB (3.221.225.472 bytes; 3,22 GB decimales); recomendado hasta 1 GB. No admite videos mayores a 3 GiB.
 
 
 ## HTML 0.2.0 — validación de 3 GB y despliegue actualizado
