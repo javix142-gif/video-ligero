@@ -26,11 +26,29 @@ try {
   const page = await context.newPage();
   page.setDefaultTimeout(240_000);
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push(request.url()+" :: "+request.failure()?.errorText));
 
   await page.goto("http://127.0.0.1:4173/");
+  const resources = await page.evaluate(async () => Promise.all(["./ffmpeg/ffmpeg-core.js","./ffmpeg/ffmpeg-core.wasm"].map(async path => {
+    try {
+      const response = await fetch(path, { method: "HEAD" });
+      return { path, status: response.status, type: response.headers.get("content-type"), length: response.headers.get("content-length") };
+    } catch (error) { return { path, error: error.message }; }
+  })));
   await page.locator("#loadEngineBtn").click();
-  await page.waitForFunction(() => document.getElementById("loadEngineBtn").textContent === "Motor cargado", null, { timeout: 120_000 });
+  await page.waitForFunction(() => {
+    const status = document.getElementById("engineStatus").textContent;
+    return document.getElementById("loadEngineBtn").textContent === "Motor cargado" || status.includes("No se pudo cargar");
+  }, null, { timeout: 60_000 });
+  const engineStatus = await page.locator("#engineStatus").textContent();
+  const engineMessage = await page.locator("#message").textContent();
+  if (!engineStatus.includes("Motor cargado")) {
+    throw new Error("FFmpeg no se inicializó. Estado: "+engineStatus+" Mensaje: "+engineMessage+" Recursos: "+JSON.stringify(resources)+" Consola: "+consoleErrors.join(" | ")+" Solicitudes: "+failedRequests.join(" | ")+" Errores: "+pageErrors.join(" | "));
+  }
   await page.locator("#fileInput").setInputFiles(fixture);
   await page.waitForFunction(() => document.getElementById("engineStatus").textContent.includes("Video analizado"), null, { timeout: 180_000 });
 
