@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -44,7 +44,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          npm install --no-save --no-audit --no-fund playwright
           npx playwright install --with-deps chromium
 
       - name: Crear MP4 disperso de 3 GB
@@ -64,7 +63,7 @@ jobs:
       - name: Preparar sitio estático
         run: |
           mkdir -p pages-dist
-          cp -R web/dist/index.html web/dist/assets web/dist/ffmpeg pages-dist/
+          cp -R web/dist/index.html web/dist/assets web/dist/ffmpeg web/dist/ffmpeg-mt pages-dist/
           touch pages-dist/.nojekyll
           test -s pages-dist/index.html
           test -s pages-dist/ffmpeg/ffmpeg-core.wasm
@@ -83,7 +82,7 @@ jobs:
     environment:
       name: github-pages
       url: \${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     permissions:
       pages: write

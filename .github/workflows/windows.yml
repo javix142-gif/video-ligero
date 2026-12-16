@@ -5,6 +5,7 @@ on:
     paths-ignore:
       - 'web/**'
       - '.github/workflows/html.yml'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
   contents: write

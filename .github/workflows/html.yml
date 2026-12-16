@@ -75,6 +75,24 @@ jobs:
             Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
           }
 
+      - name: Descargar FFmpeg 9.1 Essentials y comprobar SHA256
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
+          $sha = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          if ((Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $sha) { throw 'SHA256 FFmpeg incorrecto' }
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-package
+          $ff = Get-ChildItem ffmpeg-package -Recurse -File -Filter ffmpeg.exe | Select-Object -First 1
+          if (!$ff) { throw 'No se encontró ffmpeg.exe' }
+          $probe = Join-Path $ff.DirectoryName 'ffprobe.exe'
+          if (!(Test-Path $probe)) { throw 'No se encontró ffprobe.exe' }
+          $ff.DirectoryName | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+          "FFMPEG_BIN=$($ff.DirectoryName)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          & $ff.FullName -version
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg no arrancó' }
+          $enc = & $ff.FullName -hide_banner -encoders 2>&1 | Out-String
+          if ($enc -notmatch 'libx264' -or $enc -notmatch '\baac\b') { throw 'Faltan codificadores' }
       - name: Prueba multimedia real en Edge
         working-directory: web
         run: node tests/performance.e2e.mjs
