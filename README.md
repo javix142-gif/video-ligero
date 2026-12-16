@@ -46,16 +46,3 @@ chmod +x video-ligero
 ## Validación
 
 `cargo test --locked --offline -- --nocapture` ejecuta las pruebas (FFmpeg y FFprobe deben estar disponibles). `cargo check --offline --features win-check` solo comprueba tipos del módulo Win32 desde Linux, no equivale a una compilación Windows. Ver `VALIDACION.md` y `evidencias/`.
-
-
-## Aplicación HTML 0.2.0 — Windows sin instalación
-
-Aplicación publicada: https://javix142-gif.github.io/video-ligero/
-
-- Admite archivos de hasta 3.000.000.000 bytes (3 GB decimal).
-- Entrada mediante FFmpeg WebAssembly y WORKERFS.
-- Compresión aproximada 30%, 52% y 75%.
-- División en 2–5 partes; cada parte se genera y descarga por separado para limitar memoria.
-- No requiere PowerShell, Rust, Cargo ni instalación en el computador.
-- Se recomienda hasta 1 GB. Los videos de 3 GB requieren suficiente RAM y espacio temporal; la compresión suave puede producir una salida superior a 2 GB.
-- La prueba CI utiliza un MP4 disperso de tamaño lógico 3 GB. Ver VALIDACION.md: demuestra lectura, análisis, división y compresión en Chromium, pero no es un benchmark de 3 GB de datos codificados reales.
