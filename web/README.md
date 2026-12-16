@@ -1,4 +1,4 @@
-# Video Ligero HTML 0.1.0
+# Video Ligero HTML 0.2.0
 
 Aplicación web local para comprimir o dividir videos mediante FFmpeg WebAssembly. Los archivos se procesan dentro del navegador y no se suben a un servidor.
 
@@ -17,7 +17,7 @@ No abras VideoLigero.html directamente con file://: el navegador restringe los W
 
 ## Límites técnicos
 
-El paquete limita los archivos a 1 GB y recomienda no superar 500 MB. ffmpeg.wasm tiene un límite de entrada documentado de 2 GB por restricciones de WebAssembly; la memoria disponible del navegador puede imponer un límite inferior. No es una alternativa para videos de 10 GB.
+El paquete limita los archivos a 1 GB y recomienda no superar 500 MB. ffmpeg.wasm tiene un límite de entrada documentado de 2 GB por restricciones de WebAssembly; la memoria disponible del navegador puede imponer un límite inferior. No admite videos superiores a 3 GB.
 
 El motor es de un solo hilo para evitar requisitos de aislamiento de origen cruzado y reducir complejidad de ejecución local. Su velocidad será inferior a FFmpeg nativo.
 
