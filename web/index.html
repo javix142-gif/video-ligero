@@ -107,13 +107,14 @@
         <h2>Antes de procesar</h2>
         <ul>
           <li>Los videos se procesan localmente; no se envían a un servidor.</li>
-          <li>Esta versión HTML limita los archivos a 1 GB. Se recomienda trabajar con videos de hasta 500 MB y disponer de RAM libre.</li>
-          <li>El motor WebAssembly tiene límites de memoria del navegador. No sirve para videos de 10 GB; para esos archivos se necesita la versión nativa de escritorio.</li>
-          <li>En la división, los cortes pueden variar por los fotogramas clave. Si el video no permite obtener todas las partes solicitadas, se informará el problema.</li>
+          <li>Esta versión admite archivos de hasta 3 GB. Se recomienda trabajar con videos de hasta 1 GB y disponer de RAM libre.</li>
+          <li>Los archivos grandes se leen directamente desde el archivo original mediante WORKERFS. El navegador y la memoria disponible aún pueden limitar el procesamiento; cierra otras pestañas antes de trabajar con videos cercanos a 3 GB.</li>
+          <li>La división genera y descarga una parte a la vez para reducir el uso de memoria. En compresión, una salida grande también puede requerir bastante RAM temporal.</li>
+          <li>Los cortes pueden variar por los fotogramas clave. No se admiten archivos superiores a 3 GB en esta versión HTML.</li>
         </ul>
       </section>
     </main>
-    <footer>Video Ligero HTML 0.1.0 · Motor FFmpeg WebAssembly · Procesamiento local</footer>
+    <footer>Video Ligero HTML 0.2.0 · Motor FFmpeg WebAssembly · Procesamiento local</footer>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>
