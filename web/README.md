@@ -17,7 +17,7 @@ No abras VideoLigero.html directamente con file://: el navegador restringe los W
 
 ## Límites técnicos
 
-El paquete limita los archivos a 1 GB y recomienda no superar 500 MB. ffmpeg.wasm tiene un límite de entrada documentado de 2 GB por restricciones de WebAssembly; la memoria disponible del navegador puede imponer un límite inferior. No admite videos superiores a 3 GB.
+El paquete admite archivos de hasta 3 GiB (3.221.225.472 bytes; 3,22 GB decimales), suficiente para un archivo que Windows muestre como 3,00 GB. Recomienda no superar 1 GB. La entrada se monta con WORKERFS para leer el archivo original por rangos, sin copiarlo entero a la memoria del motor. La prueba automatizada de Chromium valida selección, análisis, división y compresión de un MP4 disperso con tamaño lógico de 3 GiB. No representa 3 GiB de datos de video codificados reales ni mide rendimiento sostenido. La memoria del navegador, el códec y el espacio temporal pueden imponer límites inferiores. La división genera y descarga una parte a la vez. La compresión puede producir una salida grande y requerir memoria adicional, especialmente en el nivel suave (30%).
 
 El motor es de un solo hilo para evitar requisitos de aislamiento de origen cruzado y reducir complejidad de ejecución local. Su velocidad será inferior a FFmpeg nativo.
 
