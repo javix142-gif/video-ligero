@@ -2,3 +2,5 @@ node_modules/
 dist/
 public/ffmpeg/
 *.zip
+
+public/ffmpeg-mt/

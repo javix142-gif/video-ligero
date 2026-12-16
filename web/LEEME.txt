@@ -1,41 +1,6 @@
-VIDEO LIGERO HTML 0.2.0
-=======================
+VIDEO LIGERO HTML 0.3.0
+Extrae todo y ejecuta start-video-ligero.cmd. No necesitas instalar dependencias ni conexión a Internet. Respeta las políticas de seguridad del equipo.
 
-INICIO
-1. Extrae TODO el contenido del ZIP en una carpeta.
-2. Ejecuta start-video-ligero.cmd.
-3. Se abrirá el navegador en http://127.0.0.1:8765 (o el siguiente puerto libre).
-4. Pulsa "Cargar motor" y espera a que termine.
-5. Selecciona el video y elige Comprimir o Dividir.
-6. Descarga los resultados antes de cerrar la pestaña.
+Automático intenta WebCodecs con preferencia por hardware y escritura temporal en disco (OPFS), luego FFmpeg de una pasada si no es compatible. FFmpeg usa multihilo cuando esté disponible, con alternativa de un hilo. No garantiza uso de GPU. Puedes elegir rápida, máxima velocidad o precisa (dos pasadas). Para grabaciones de pantalla prueba 15 FPS conservando resolución. Los porcentajes son objetivos. Los temporales OPFS se eliminan al descartar o tras iniciar la descarga; un cierre abrupto puede dejar datos en el almacenamiento local del sitio.
 
-No requiere instalar Rust, Cargo, FFmpeg, Node.js ni Visual Studio.
-No requiere permisos de administrador por diseño.
-También puedes abrir la versión publicada sin ejecutar el lanzador local: https://javix142-gif.github.io/video-ligero/
-El motor FFmpeg WebAssembly está incluido en la carpeta ffmpeg; tras extraer el paquete funciona sin Internet.
-
-FORMATOS
-Entrada: MP4, MOV, MKV y AVI.
-Compresión: MP4 H.264/AAC.
-División: conserva el contenedor original y copia las pistas principales.
-
-LÍMITES IMPORTANTES
-- Esta versión HTML admite archivos de hasta 3.221.225.472 bytes (3 GiB; 3.22 GB decimal).
-- Se recomienda trabajar con archivos de hasta 1 GB, cerrar otras pestañas y disponer de RAM y espacio temporal suficientes.
-- La entrada se monta con WORKERFS para leer el archivo original por rangos sin copiarlo completo a la memoria del motor.
-- La división genera y descarga cada parte de forma secuencial para limitar el uso de memoria.
-- La compresión produce un único MP4; una salida grande puede requerir RAM adicional al descargarla. La reducción suave de un video de 3 GB puede generar cerca de 2,1 GB.
-- No admite videos superiores a 3 GiB (3,22 GB decimales).
-- La división copia los streams y corta en fotogramas clave; la duración de cada parte puede variar.
-- La compresión es aproximada; al descargar se muestra el porcentaje real obtenido.
-
-PRIVACIDAD Y SEGURIDAD
-Los videos se procesan en el navegador del propio computador. Esta aplicación no sube videos a Internet ni llama a servidores externos.
-El script inicia un servidor HTTP limitado a 127.0.0.1 para que el navegador pueda utilizar Web Workers y WebAssembly locales. No instala software ni modifica la configuración de seguridad.
-Si una política institucional bloquea PowerShell, servidores locales o WebAssembly, no intentes eludirla: solicita autorización al área de informática.
-
-Para detener el servidor, cierra la ventana de consola.
-
-
-VALIDACIÓN DE 3 GB
-El CI probó en Chromium la selección, análisis, división en dos partes con descargas secuenciales y compresión al 75% de un MP4 disperso con tamaño lógico de 3 GB. La fixture contiene una pista de video real y un átomo free extendido, pero no 3 GB de datos de video codificados; por tanto, no es una prueba de rendimiento sostenido con un video real de 3 GB.
+Entrada máxima 3 GiB; 1 GB recomendado con FFmpeg, que conserva salida en memoria. División sin recodificar, una parte por vez; cortes aproximados. No se conservan pistas adicionales ni subtítulos. No se promete procesamiento de 10 GB ni aceleración universal.

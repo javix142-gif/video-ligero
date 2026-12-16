@@ -1,6 +1,6 @@
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import {
-  MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildSplitPartArgs,
+  MAX_INPUT_BYTES, RECOMMENDED_INPUT_BYTES, bitratePlan, buildCompressionArgs, buildFastArgs, buildSplitPartArgs,
   extensionOf, formatBytes, formatDuration, isSupportedFile, parseMediaInfo,
   parseProgressMessage, safeStem, splitRanges, targetBytes
 } from "./engine.js";
@@ -8,6 +8,7 @@ import "./style.css";
 
 const byId=(id)=>document.getElementById(id);
 const ui={
+  strategy:byId("strategy"),fps:byId("fps"),resolution:byId("resolution"),engineChoice:byId("engineChoice"),perfStats:byId("perfStats"),
   engineStatus:byId("engineStatus"),loadEngineBtn:byId("loadEngineBtn"),fileInput:byId("fileInput"),
   dropzone:byId("dropzone"),dropTitle:byId("dropTitle"),dropHint:byId("dropHint"),selectFileBtn:byId("selectFileBtn"),
   fileInfo:byId("fileInfo"),fileName:byId("fileName"),fileMeta:byId("fileMeta"),removeFileBtn:byId("removeFileBtn"),
@@ -24,6 +25,15 @@ const ui={
 let ffmpeg=null,engineLoaded=false,compressionAvailable=false,splittingAvailable=false;
 let selectedFile=null,mediaInfo=null,mode="compress",compressionPercent=52,splitPartCount=2;
 let busy=false,cancelled=false,outputs=[],activeLogs=null,activeProgress=null,inputMounted=false;
+let motorType="single",threads=1,activeTurbo=null,startedAt=0,lastStats=0;
+const speedOptions=()=>({threads,width:mediaInfo?.width,height:mediaInfo?.height,maxHeight:Number(ui.resolution.value),fps:Number(ui.fps.value),preset:ui.strategy.value==="maximum"?"ultrafast":"veryfast"});
+function reportPerf(fraction){
+ const now=performance.now(),elapsed=(now-startedAt)/1000;
+ if(now-lastStats<750||elapsed<2)return;
+ lastStats=now;
+ const eta=fraction>.02&&fraction<1?elapsed*(1-fraction)/fraction:null;
+ ui.perfStats.textContent="Transcurrido: "+formatDuration(elapsed)+(eta!==null?" · Restante estimado: "+formatDuration(eta):"");
+}
 
 function setMessage(text,type=""){
   ui.message.textContent=text||"";
@@ -38,7 +48,9 @@ function setProgress(value,label){
 function updateControls(){
   const pending=outputs.length>0;
   ui.loadEngineBtn.disabled=busy||engineLoaded;
-  ui.loadEngineBtn.textContent=engineLoaded?"Motor cargado":"Cargar motor (aprox. 31 MB)";
+  ui.loadEngineBtn.textContent=engineLoaded?"Motor cargado":"Cargar motor";
+  ui.engineChoice.disabled=busy||engineLoaded;
+  for(const input of [ui.strategy,ui.fps,ui.resolution])input.disabled=busy||pending;
   ui.fileInput.disabled=busy||pending;
   ui.selectFileBtn.disabled=busy||pending;
   ui.removeFileBtn.disabled=busy||pending;
@@ -134,12 +146,13 @@ function removeSelectedFile(){
 }
 function attachLogHandlers(instance){
   instance.on("log",({message})=>{
-    if(activeLogs)activeLogs.push(message);
+    if(activeLogs){activeLogs.push(message);if(activeLogs.length>6000)activeLogs.splice(150,1000); }
     if(activeProgress){
       const parsed=parseProgressMessage(message);
       if(parsed.seconds!==null&&activeProgress.duration>0){
         const fraction=Math.min(.995,Math.max(0,parsed.seconds/activeProgress.duration));
-        setProgress((activeProgress.base+activeProgress.span*fraction)*100,activeProgress.label);
+        const global=activeProgress.base+activeProgress.span*fraction;
+        setProgress(global*100,activeProgress.label);reportPerf(global);
       }
     }
   });
@@ -170,18 +183,37 @@ async function loadEngine(){
   setMessage("La primera carga puede tardar unos segundos.");
   let shouldAnalyze=false;
   try{
-    ffmpeg=new FFmpeg();
-    attachLogHandlers(ffmpeg);
-    const coreURL=new URL("./ffmpeg/ffmpeg-core.js",document.baseURI).href;
-    const wasmURL=new URL("./ffmpeg/ffmpeg-core.wasm",document.baseURI).href;
-    await ffmpeg.load({coreURL,wasmURL});
+    const wantMulti=ui.engineChoice.value!=="single"&&crossOriginIsolated&&typeof SharedArrayBuffer!=="undefined"&&(navigator.hardwareConcurrency||1)>=2;
+    const init=async multi=>{
+      ffmpeg=new FFmpeg();attachLogHandlers(ffmpeg);
+      const base=multi?"./ffmpeg-mt/":"./ffmpeg/";
+      const config={coreURL:new URL(base+"ffmpeg-core.js",document.baseURI).href,wasmURL:new URL(base+"ffmpeg-core.wasm",document.baseURI).href};
+      if(multi)config.workerURL=new URL(base+"ffmpeg-core.worker.js",document.baseURI).href;
+      let timer;
+      try{await Promise.race([ffmpeg.load(config),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Tiempo de carga agotado")),45000)})]);}
+      finally{clearTimeout(timer);}
+      await ffmpeg.createDir("/check");
+      try{
+        if(!await ffmpeg.mount("WORKERFS",{blobs:[{name:"test",data:new Blob(["ok"])}]},"/check"))throw Error("WORKERFS no disponible");
+        if((await ffmpeg.readFile("/check/test")).length!==2)throw Error("Lectura WORKERFS incompleta");
+        await ffmpeg.unmount("/check");
+      }finally{try{await ffmpeg.deleteDir("/check")}catch{}}
+      motorType=multi?"multi":"single";
+      threads=multi?Math.min(6,Math.max(2,(navigator.hardwareConcurrency||2)-1)):1;
+    };
+    try{await init(wantMulti);}catch(error){
+      if(!wantMulti)throw error;
+      try{ffmpeg.terminate()}catch{}
+      ui.engineStatus.textContent="Motor multihilo no disponible; cargando compatible…";
+      await init(false);
+    }
     const encoders=await executeCaptured(["-hide_banner","-encoders"]);
     compressionAvailable=/\blibx264\b/.test(encoders.text)&&/\baac\b/.test(encoders.text);
     const muxers=await executeCaptured(["-hide_banner","-muxers"]);
     splittingAvailable=/\bsegment\b/.test(muxers.text);
     engineLoaded=true;
     shouldAnalyze=!!selectedFile;
-    ui.engineStatus.textContent="Motor cargado. Los videos se procesan en este equipo y no se envían a Internet.";
+    ui.engineStatus.textContent="Motor cargado · "+(motorType==="multi"?"multihilo ("+threads+" hilos)":"compatible (1 hilo)")+". Procesamiento local.";
     if(!compressionAvailable)ui.levelOptions.forEach(button=>{button.disabled=true;});
     setMessage(!compressionAvailable
       ?"El motor cargó, pero no informa los codificadores H.264/AAC necesarios. La compresión no estará disponible."
@@ -230,7 +262,7 @@ async function analyzeSelectedFile(){
     mediaInfo=parseMediaInfo(text);
     if(!mediaInfo)throw new Error("No se pudo reconocer una pista de video con duración. Comprueba que el archivo no esté dañado y que el contenedor sea compatible.");
     ui.fileMeta.textContent=formatBytes(selectedFile.size)+" · "+mediaInfo.width+"×"+mediaInfo.height+" · "+formatDuration(mediaInfo.duration);
-    ui.engineStatus.textContent="Video analizado. Listo para procesar.";
+    ui.engineStatus.textContent="Video analizado. Listo para procesar · "+(motorType==="multi"?"multihilo":"compatible")+".";
     setMessage("Video listo. Elige una operación.");
   }catch(error){
     mediaInfo=null;setMessage(error.message,"error");
@@ -258,14 +290,21 @@ async function runCompression(inputPath){
   if(!compressionAvailable)throw new Error("La compresión H.264/AAC no está disponible en el motor cargado.");
   const plan=bitratePlan(selectedFile.size,mediaInfo.duration,compressionPercent,mediaInfo.audio);
   const outputPath="/output/video.mp4";
-  const args=buildCompressionArgs(inputPath,"/output/passlog",outputPath,plan,mediaInfo.audio);
+  const options=speedOptions();
   ui.progressPanel.hidden=false;
-  setProgress(0,"Compresión · pasada 1 de 2");
-  ui.progressNote.textContent="Primera pasada: análisis del video.";
-  await executeCaptured(args.pass1,{duration:mediaInfo.duration,base:0,span:.45,label:"Compresión · pasada 1 de 2"});
-  setProgress(45,"Compresión · pasada 2 de 2");
-  ui.progressNote.textContent="Segunda pasada: generación del MP4.";
-  await executeCaptured(args.pass2,{duration:mediaInfo.duration,base:.45,span:.53,label:"Compresión · pasada 2 de 2"});
+  if(ui.strategy.value==="precise"){
+    const args=buildCompressionArgs(inputPath,"/output/passlog",outputPath,plan,mediaInfo.audio,options);
+    setProgress(0,"Compresión · pasada 1 de 2");
+    ui.progressNote.textContent="Primera pasada: análisis del video.";
+    await executeCaptured(args.pass1,{duration:mediaInfo.duration,base:0,span:.45,label:"Compresión · pasada 1 de 2"});
+    setProgress(45,"Compresión · pasada 2 de 2");
+    ui.progressNote.textContent="Segunda pasada: generación del MP4.";
+    await executeCaptured(args.pass2,{duration:mediaInfo.duration,base:.45,span:.53,label:"Compresión · pasada 2 de 2"});
+  }else{
+    const label="Compresión rápida · 1 pasada ("+(motorType==="multi"?"multihilo":"compatible")+")";
+    setProgress(0,label);ui.progressNote.textContent="Una pasada: el tamaño puede diferir del objetivo.";
+    await executeCaptured(buildFastArgs(inputPath,outputPath,plan,mediaInfo.audio,options),{duration:mediaInfo.duration,base:0,span:.98,label});
+  }
   const {text}=await executeCaptured(["-hide_banner","-i",outputPath],null,true);
   const resultInfo=parseMediaInfo(text);
   if(!resultInfo)throw new Error("FFmpeg no generó un MP4 que pueda volver a leer.");
@@ -300,8 +339,30 @@ async function startProcessing(){
   if(!mediaInfo){await analyzeSelectedFile();if(!mediaInfo)return;}
   busy=true;cancelled=false;
   ui.progressPanel.hidden=false;ui.resultsPanel.hidden=true;
+  startedAt=performance.now();lastStats=0;ui.perfStats.textContent="";
   setProgress(0,"Preparando procesamiento");setMessage("");updateControls();
   try{
+    if(mode==="compress"&&ui.strategy.value==="auto"&&typeof VideoEncoder!=="undefined"&&typeof VideoDecoder!=="undefined"){
+      try{
+        const {startTurbo}=await import("./turbo.js");
+        if(cancelled)throw Error("Cancelado");
+        activeTurbo=startTurbo(selectedFile,mediaInfo,bitratePlan(selectedFile.size,mediaInfo.duration,compressionPercent,mediaInfo.audio),speedOptions(),fraction=>{
+          setProgress(fraction*98,"Compresión WebCodecs · 1 pasada");reportPerf(fraction);
+        });
+        ui.progressNote.textContent="Codificación del navegador con preferencia por hardware. Escritura temporal en disco.";
+        const result=await activeTurbo.promise;
+        if(cancelled){await result.remove();throw Error("Cancelado");}
+        outputs=[{...result,name:safeStem(selectedFile.name)+"_reducido_"+compressionPercent+".mp4",mime:"video/mp4",label:"Video comprimido"}];
+        setProgress(100,"Proceso terminado · WebCodecs");ui.progressNote.textContent="Resultado listo para descargar.";
+        ui.resultSummary.textContent=reductionSummary(result.file.size);
+        renderOutputs();ui.resultsPanel.hidden=false;setMessage("Proceso completado. Descarga el resultado.","success");
+        return;
+      }catch(error){
+        if(cancelled)throw error;
+        setMessage("WebCodecs no disponible para este video. Se utilizará FFmpeg rápido.");
+        setProgress(0,"Cambiando a FFmpeg");startedAt=performance.now();lastStats=0;
+      }finally{activeTurbo=null;}
+    }
     const inputPath=await mountSelectedFile();
     await ensureOutputDirectory();
     if(mode==="compress"){
@@ -336,6 +397,10 @@ function renderOutputs(){
     row.append(name,button);ui.resultFiles.append(row);
   });
 }
+function reductionSummary(bytes){
+  const reduction=(1-bytes/selectedFile.size)*100,range=compressionPercent===30?[25,35]:compressionPercent===52?[50,55]:[70,80];
+  return "Original: "+formatBytes(selectedFile.size)+" · Resultado: "+formatBytes(bytes)+" · Reducción real: "+reduction.toFixed(1)+"%."+(reduction<range[0]||reduction>range[1]?" Fuera del rango orientativo solicitado.":"");
+}
 async function downloadOutput(index,button){
   const item=outputs[index];
   if(!item||!ffmpeg||busy)return;
@@ -357,15 +422,15 @@ async function downloadOutput(index,button){
         throw new Error("FFmpeg no generó la parte solicitada. Puede que los fotogramas clave no permitan ese corte.");
       }
     }
-    let data=await ffmpeg.readFile(outputPath);
-    const downloadedBytes=data.byteLength;
-    const blob=new Blob([data],{type:item.mime});
-    data=null;
+    let blob;
+    if(item.file)blob=item.file;
+    else{let data=await ffmpeg.readFile(outputPath);blob=new Blob([data],{type:item.mime});data=null;}
+    const downloadedBytes=blob.size;
     const url=URL.createObjectURL(blob);
     const anchor=document.createElement("a");anchor.href=url;anchor.download=item.name;
     document.body.append(anchor);anchor.click();anchor.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-    await ffmpeg.deleteFile(outputPath);
+    setTimeout(()=>{URL.revokeObjectURL(url);if(item.remove)item.remove().catch(()=>{});},60000);
+    if(!item.file)await ffmpeg.deleteFile(outputPath);
     if(mode==="compress"&&selectedFile&&selectedFile.size>0){
       const reduction=(1-downloadedBytes/selectedFile.size)*100;
       ui.resultSummary.textContent="Tamaño original: "+formatBytes(selectedFile.size)+" · Resultado: "+formatBytes(downloadedBytes)+" · Reducción real: "+reduction.toFixed(1)+"%.";
@@ -376,7 +441,7 @@ async function downloadOutput(index,button){
     if(outputs.length===0){
       if(mode==="split")await unmountInput();
       await removeOutputDirectory();ui.resultFiles.replaceChildren();ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
-      setMessage("Descarga completada. Se liberó el espacio temporal del motor.","success");
+      setMessage(mode==="compress"?reductionSummary(downloadedBytes)+" Descarga iniciada.":"Descarga iniciada.","success");
     }else{
       renderOutputs();
       if(mode==="split"){
@@ -396,6 +461,7 @@ async function downloadOutput(index,button){
 }
 async function clearResults(){
   if(busy||!outputs.length)return;
+  for(const item of outputs)if(item.remove)await item.remove().catch(()=>{});
   await unmountInput();
   await removeOutputDirectory();outputs=[];ui.resultFiles.replaceChildren();
   ui.resultsPanel.hidden=true;ui.progressPanel.hidden=true;
@@ -404,7 +470,8 @@ async function clearResults(){
 }
 function cancelProcessing(){
   if(!busy||!ffmpeg)return;
-  cancelled=true;ui.cancelBtn.disabled=true;ui.progressStatus.textContent="Cancelando…";
+  cancelled=true;
+  if(activeTurbo){activeTurbo.cancel();ui.cancelBtn.disabled=true;return;}ui.cancelBtn.disabled=true;ui.progressStatus.textContent="Cancelando…";
   try{ffmpeg.terminate();}catch{}
   ffmpeg=null;engineLoaded=false;inputMounted=false;
   compressionAvailable=false;splittingAvailable=false;outputs=[];

@@ -14,7 +14,7 @@ permissions:
 jobs:
   build-html:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -75,19 +75,23 @@ jobs:
             Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
           }
 
+      - name: Prueba multimedia real en Edge
+        working-directory: web
+        run: node tests/performance.e2e.mjs
+
       - name: Crear ZIP portable HTML
         working-directory: web
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Compress-Archive -Path 'dist\*' -DestinationPath 'Video_Ligero_HTML_0.1.0_Windows_x64.zip' -CompressionLevel Optimal
-          Get-FileHash 'Video_Ligero_HTML_0.1.0_Windows_x64.zip' -Algorithm SHA256 | Format-List
+          Compress-Archive -Path 'dist\*' -DestinationPath 'Video_Ligero_HTML_0.3.0_Windows_x64.zip' -CompressionLevel Optimal
+          Get-FileHash 'Video_Ligero_HTML_0.3.0_Windows_x64.zip' -Algorithm SHA256 | Format-List
 
       - name: Publicar paquete portable
         uses: actions/upload-artifact@v4
         with:
-          name: Video_Ligero_HTML_0.1.0_Windows_x64
-          path: web/Video_Ligero_HTML_0.1.0_Windows_x64.zip
+          name: Video_Ligero_HTML_0.3.0_Windows_x64
+          path: web/Video_Ligero_HTML_0.3.0_Windows_x64.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

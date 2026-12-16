@@ -28,7 +28,7 @@
             <p id="engineStatus">El motor WebAssembly está incluido en este paquete. Cárgalo para comenzar.</p>
           </div>
         </div>
-        <button id="loadEngineBtn" class="button button-secondary">Cargar motor (aprox. 31 MB)</button>
+        <div class="engine-actions"><label class="panel-label" for="engineChoice">Motor FFmpeg</label><select id="engineChoice"><option value="auto">Automático (multihilo si disponible)</option><option value="single">Compatible (un hilo)</option></select><button id="loadEngineBtn" class="button button-secondary">Cargar motor</button></div>
       </section>
 
       <section class="workspace card">
@@ -63,10 +63,16 @@
         <div id="compressPanel" class="option-panel">
           <p class="panel-label">Reducción aproximada del tamaño original</p>
           <div class="option-grid">
-            <button class="level-option" data-percent="30"><strong>30%</strong><span>Suave</span><small>25–35% esperado</small></button>
-            <button class="level-option selected" data-percent="52"><strong>52%</strong><span>Media</span><small>50–55% esperado</small></button>
-            <button class="level-option" data-percent="75"><strong>75%</strong><span>Alta</span><small>70–80% esperado</small></button>
+            <button class="level-option" data-percent="30"><strong>30%</strong><span>Suave</span><small>25–35% objetivo</small></button>
+            <button class="level-option selected" data-percent="52"><strong>52%</strong><span>Media</span><small>50–55% objetivo</small></button>
+            <button class="level-option" data-percent="75"><strong>75%</strong><span>Alta</span><small>70–80% objetivo</small></button>
           </div>
+          <div class="performance-settings">
+            <label>Velocidad<select id="strategy"><option value="auto">Automática (WebCodecs / FFmpeg rápido)</option><option value="fast">Rápida (FFmpeg, una pasada)</option><option value="maximum">Máxima velocidad (menor eficiencia de calidad)</option><option value="precise">Precisa (dos pasadas)</option></select></label>
+            <label>Resolución<select id="resolution"><option value="0">Original</option><option value="1080">Máximo 1080p</option><option value="720">Máximo 720p</option><option value="480">Máximo 480p</option></select></label>
+            <label>FPS<select id="fps"><option value="0">Original</option><option value="24">24 FPS</option><option value="15">15 FPS (pantalla)</option><option value="10">10 FPS (diapositivas)</option></select></label>
+          </div>
+          <p class="helper-text">Para grabaciones de pantalla, conserva la resolución y prueba 15 FPS. Automático intenta WebCodecs con preferencia por hardware; si falla, usa FFmpeg.</p>
           <p class="helper-text">La reducción final depende de la resolución, duración y compresión del video original. La salida será MP4 (H.264/AAC).</p>
         </div>
 
@@ -89,6 +95,7 @@
         <div id="progressPanel" class="progress-panel" hidden>
           <div class="progress-topline"><strong id="progressStatus">Preparando…</strong><span id="progressPercent">0%</span></div>
           <progress id="progressBar" max="100" value="0"></progress>
+          <p id="perfStats" class="small-muted"></p>
           <p id="progressNote" class="small-muted">No cierres esta pestaña mientras se procesa el video.</p>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
@@ -114,7 +121,7 @@
         </ul>
       </section>
     </main>
-    <footer>Video Ligero HTML 0.2.0 · Motor FFmpeg WebAssembly · Procesamiento local</footer>
+    <footer>Video Ligero HTML 0.3.0 · Motor FFmpeg WebAssembly · Procesamiento local</footer>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

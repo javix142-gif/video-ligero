@@ -67,11 +67,19 @@ export function parseProgressMessage(message){
   const text=String(message||""),time=text.match(/out_time_(?:us|ms)=(\d+)/),size=text.match(/total_size=(\d+)/);
   return {seconds:time?Number(time[1])/1_000_000:null,totalSize:size?Number(size[1]):null};
 }
-export function buildCompressionArgs(inputPath,passlogPath,outputPath,plan,hasAudio){
-  const common=["-hide_banner","-y","-i",inputPath,"-map","0:v:0","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2","-b:v",String(plan.videoBitrate),"-passlogfile",passlogPath];
+export function videoFilters({width=0,height=0,maxHeight=0,fps=0}={}){
+ const f=[];if(maxHeight&&height>maxHeight)f.push("scale=-2:"+maxHeight);else if(!width||!height||width%2||height%2)f.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");if(fps)f.push("fps="+fps);return f;
+}
+export function buildFastArgs(inputPath,outputPath,plan,hasAudio,options={}){
+ const f=videoFilters(options),t=String(Math.max(1,Math.min(6,Number(options.threads)||1)));
+ return ["-hide_banner","-y","-threads",t,"-i",inputPath,"-map","0:v:0","-c:v","libx264","-preset",options.preset==="ultrafast"?"ultrafast":"veryfast","-threads",t,"-pix_fmt","yuv420p",...(f.length?["-vf",f.join(",")]:[]),"-b:v",String(plan.videoBitrate),...(hasAudio?["-map","0:a:0?","-c:a","aac","-b:a",String(plan.audioBitrate)]:["-an"]),"-progress","pipe:1","-nostats",outputPath];
+}
+export function buildCompressionArgs(inputPath,passlogPath,outputPath,plan,hasAudio,options={}){
+  const f=videoFilters(options),t=String(Math.max(1,Math.min(6,Number(options.threads)||1)));
+  const common=["-hide_banner","-y","-threads",t,"-i",inputPath,"-map","0:v:0","-c:v","libx264","-preset","veryfast","-threads",t,"-pix_fmt","yuv420p",...(f.length?["-vf",f.join(",")]:[]),"-b:v",String(plan.videoBitrate),"-passlogfile",passlogPath];
   const progress=["-progress","pipe:1","-nostats"];
   const pass1=[...common,"-pass","1","-an",...progress,"-f","null","/dev/null"];
-  const pass2=[...common,"-pass","2",...(hasAudio?["-map","0:a:0?","-c:a","aac","-b:a",String(plan.audioBitrate)]:["-an"]),"-movflags","+faststart",...progress,outputPath];
+  const pass2=[...common,"-pass","2",...(hasAudio?["-map","0:a:0?","-c:a","aac","-b:a",String(plan.audioBitrate)]:["-an"]),...progress,outputPath];
   return {pass1,pass2};
 }
 export function buildSplitArgs(inputPath,outputPattern,times){
