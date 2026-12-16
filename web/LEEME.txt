@@ -20,7 +20,7 @@ Compresión: MP4 H.264/AAC.
 División: conserva el contenedor original y copia las pistas principales.
 
 LÍMITES IMPORTANTES
-- Esta versión HTML admite archivos de hasta 3.000.000.000 bytes (3 GB decimal).
+- Esta versión HTML admite archivos de hasta 3.221.225.472 bytes (3 GiB; 3.22 GB decimal).
 - Se recomienda trabajar con archivos de hasta 1 GB, cerrar otras pestañas y disponer de RAM y espacio temporal suficientes.
 - La entrada se monta con WORKERFS para leer el archivo original por rangos sin copiarlo completo a la memoria del motor.
 - La división genera y descarga cada parte de forma secuencial para limitar el uso de memoria.
