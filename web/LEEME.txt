@@ -1,6 +1,6 @@
-VIDEO LIGERO HTML 0.3.0
+VIDEO LIGERO HTML 0.3.1
 Extrae todo y ejecuta start-video-ligero.cmd. No necesitas instalar dependencias ni conexión a Internet. Respeta las políticas de seguridad del equipo.
 
-Automático intenta WebCodecs con preferencia por hardware y escritura temporal en disco (OPFS), luego FFmpeg de una pasada si no es compatible. FFmpeg usa multihilo cuando esté disponible, con alternativa de un hilo. No garantiza uso de GPU. Puedes elegir rápida, máxima velocidad o precisa (dos pasadas). Para grabaciones de pantalla prueba 15 FPS conservando resolución. Los porcentajes son objetivos. Los temporales OPFS se eliminan al descartar o tras iniciar la descarga; un cierre abrupto puede dejar datos en el almacenamiento local del sitio.
+Automático intenta WebCodecs con preferencia por hardware y escritura temporal en disco (OPFS), luego FFmpeg de una pasada si no es compatible. FFmpeg usa multihilo cuando esté disponible, con alternativa de un hilo. No garantiza uso de GPU. WebCodecs conserva AAC original cuando cabe en el presupuesto de bitrate; si no, intenta recodificar. La interfaz muestra el tiempo y velocidad estimados. Puedes elegir rápida, máxima velocidad o precisa (dos pasadas). Para grabaciones de pantalla prueba 15 FPS conservando resolución. Los porcentajes son objetivos. Los temporales OPFS se eliminan al descartar o tras iniciar la descarga; un cierre abrupto puede dejar datos en el almacenamiento local del sitio.
 
 Entrada máxima 3 GiB; 1 GB recomendado con FFmpeg, que conserva salida en memoria. División sin recodificar, una parte por vez; cortes aproximados. No se conservan pistas adicionales ni subtítulos. No se promete procesamiento de 10 GB ni aceleración universal.

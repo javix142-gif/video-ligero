@@ -32,7 +32,8 @@ function reportPerf(fraction){
  if(now-lastStats<750||elapsed<2)return;
  lastStats=now;
  const eta=fraction>.02&&fraction<1?elapsed*(1-fraction)/fraction:null;
- ui.perfStats.textContent="Transcurrido: "+formatDuration(elapsed)+(eta!==null?" · Restante estimado: "+formatDuration(eta):"");
+ const throughput=mode==="compress"&&ui.strategy.value!=="precise"&&mediaInfo&&fraction>.02?fraction*mediaInfo.duration/elapsed:null;
+ ui.perfStats.textContent="Transcurrido: "+formatDuration(elapsed)+(eta!==null?" · Restante estimado: "+formatDuration(eta):"")+(throughput!==null?" · "+throughput.toFixed(2)+"× tiempo real":"");
 }
 
 function setMessage(text,type=""){
@@ -353,13 +354,14 @@ async function startProcessing(){
         const result=await activeTurbo.promise;
         if(cancelled){await result.remove();throw Error("Cancelado");}
         outputs=[{...result,name:safeStem(selectedFile.name)+"_reducido_"+compressionPercent+".mp4",mime:"video/mp4",label:"Video comprimido"}];
-        setProgress(100,"Proceso terminado · WebCodecs");ui.progressNote.textContent="Resultado listo para descargar.";
+        setProgress(100,"Proceso terminado · WebCodecs");ui.progressNote.textContent="Resultado listo para descargar."+(result.copyAudio?" Audio AAC original conservado.":"");
         ui.resultSummary.textContent=reductionSummary(result.file.size);
         renderOutputs();ui.resultsPanel.hidden=false;setMessage("Proceso completado. Descarga el resultado.","success");
         return;
       }catch(error){
         if(cancelled)throw error;
         setMessage("WebCodecs no disponible para este video. Se utilizará FFmpeg rápido.");
+        console.info("WebCodecs fallback:",error?.message||String(error));
         setProgress(0,"Cambiando a FFmpeg");startedAt=performance.now();lastStats=0;
       }finally{activeTurbo=null;}
     }

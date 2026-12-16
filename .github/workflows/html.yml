@@ -102,14 +102,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Compress-Archive -Path 'dist\*' -DestinationPath 'Video_Ligero_HTML_0.3.0_Windows_x64.zip' -CompressionLevel Optimal
-          Get-FileHash 'Video_Ligero_HTML_0.3.0_Windows_x64.zip' -Algorithm SHA256 | Format-List
+          Compress-Archive -Path 'dist\*' -DestinationPath 'Video_Ligero_HTML_0.3.1_Windows_x64.zip' -CompressionLevel Optimal
+          Get-FileHash 'Video_Ligero_HTML_0.3.1_Windows_x64.zip' -Algorithm SHA256 | Format-List
 
       - name: Publicar paquete portable
         uses: actions/upload-artifact@v4
         with:
-          name: Video_Ligero_HTML_0.3.0_Windows_x64
-          path: web/Video_Ligero_HTML_0.3.0_Windows_x64.zip
+          name: Video_Ligero_HTML_0.3.1_Windows_x64
+          path: web/Video_Ligero_HTML_0.3.1_Windows_x64.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
